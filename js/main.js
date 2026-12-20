@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { setupXR } from './xr.js';
 import { Hands } from './hands.js';
+import { Spellbook } from './orbs.js';
+import { XRInput } from './xr-input.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -54,11 +56,17 @@ window.addEventListener('resize', () => {
 });
 
 const hands = new Hands(renderer, scene);
+const book = new Spellbook(scene);
+const xrInput = new XRInput(hands, book);
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
-  if (renderer.xr.isPresenting) hands.update(dt, time);
+  if (renderer.xr.isPresenting) {
+    hands.update(dt, time);
+    xrInput.update(dt);
+  }
+  book.update(dt);
   renderer.render(scene, camera);
 });
