@@ -10,11 +10,17 @@ export const COLOURS = [
 
 export const ORB = {
   count: 5,
-  radius: 0.035,
-  arcRadius: 0.09, // spread of the orb arc above the palm
+  radius: 0.03,
+  spacing: 0.075, // distance between orb centres in the arc
   hoverHeight: 0.08, // height above the palm
   grabDistance: 0.08, // how close a grabbing hand must be to an orb
   lifetime: 6, // seconds a thrown orb lives
+};
+
+export const AIM = {
+  coneDegrees: 35, // throws within this many degrees (left/right) of a target lock on
+  minSpeed: 4, // homing orbs fly at least this fast
+  turnRate: 5, // how hard a homing orb steers towards its target
 };
 
 export const PHYSICS = {

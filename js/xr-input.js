@@ -40,8 +40,6 @@ export class XRInput {
     const { caster, book } = this;
     if (caster.tracked) book.setAnchor(caster.palm);
 
-    if (caster.palmUp && caster.pinchStarted) book.cycleColour();
-
     this.awayTimer = caster.tracked && caster.palmUp ? 0 : this.awayTimer + dt;
     if (this.awayTimer > DISMISS_AFTER || !book.hasHover) {
       book.dismiss();

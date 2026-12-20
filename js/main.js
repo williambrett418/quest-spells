@@ -79,6 +79,8 @@ const particles = new Particles(scene);
 setDesktopPointScale();
 const book = new Spellbook(scene, particles);
 const targets = new Targets(scene);
+book.viewer = camera;
+book.targets = targets;
 const xrInput = new XRInput(hands, book, targets, camera);
 
 const desktopInput = new DesktopInput(

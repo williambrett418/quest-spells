@@ -1,5 +1,5 @@
 // Mouse and keyboard fallback for testing in a normal browser.
-//   Space: conjure   C or wheel: cycle colour   drag orb + release: throw
+//   Space: conjure   drag orb + release: throw
 //   Shift+click: place a target   right-drag: look around
 import * as THREE from 'three';
 import { ORB } from './config.js';
@@ -23,16 +23,12 @@ export class DesktopInput {
     dom.addEventListener('pointermove', (e) => this.onMove(e));
     dom.addEventListener('pointerup', (e) => this.onUp(e));
     dom.addEventListener('contextmenu', (e) => e.preventDefault());
-    dom.addEventListener('wheel', (e) => {
-      if (!this.isXR()) this.book.cycleColour(e.deltaY > 0 ? 1 : -1);
-    }, { passive: true });
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
   onKey(e) {
     if (this.isXR() || e.repeat) return;
     if (e.code === 'Space') { e.preventDefault(); this.book.conjure(this.palm()); }
-    if (e.code === 'KeyC') this.book.cycleColour();
   }
 
   // The virtual palm stays fixed relative to the camera.
