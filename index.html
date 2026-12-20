@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Quest Spells</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="overlay">
+    <h1>Quest Spells</h1>
+    <p id="status">Checking for WebXR…</p>
+    <button id="enter-ar" hidden>Enter mixed reality</button>
+    <div id="help-xr">
+      <b>In headset</b>
+      <ul>
+        <li>Turn one palm up to conjure orbs</li>
+        <li>Pinch on that hand to change colour</li>
+        <li>Pinch or grab an orb with your other hand</li>
+        <li>Throw it and let go</li>
+        <li>Point and hold still for 1 s to place a target</li>
+      </ul>
+    </div>
+    <div id="help-desktop">
+      <b>Desktop</b>
+      <ul>
+        <li><kbd>Space</kbd> conjure orbs</li>
+        <li><kbd>C</kbd> or mouse wheel: cycle colour</li>
+        <li>Drag an orb and release to throw it</li>
+        <li><kbd>Shift</kbd>+click to place a target</li>
+      </ul>
+    </div>
+  </div>
+  <div id="toast"></div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+import * as THREE from 'three';
+import { setupXR } from './xr.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setClearColor(0x000000, 0); // transparent, so passthrough shows in AR
+renderer.xr.enabled = true;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.01, 50);
+camera.position.set(0, 1.6, 0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444466, 1.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5);
+sun.position.set(1, 3, 2);
+scene.add(sun);
+
+// Virtual room for desktop mode only; hidden in AR so the real room shows.
+const desktopRoom = new THREE.Group();
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 20),
+  new THREE.MeshStandardMaterial({ color: 0x1a1a2e }),
+);
+floor.rotation.x = -Math.PI / 2;
+floor.name = 'floor';
+const wall = new THREE.Mesh(
+  new THREE.PlaneGeometry(20, 6),
+  new THREE.MeshStandardMaterial({ color: 0x24243e }),
+);
+wall.position.set(0, 3, -5);
+wall.name = 'wall';
+desktopRoom.add(floor, wall, new THREE.GridHelper(20, 40, 0x444477, 0x2a2a44));
+scene.add(desktopRoom);
+
+const ui = {
+  status: document.getElementById('status'),
+  button: document.getElementById('enter-ar'),
+};
+
+setupXR(renderer, {
+  button: ui.button,
+  status: ui.status,
+  onStart: () => { desktopRoom.visible = false; },
+  onEnd: () => { desktopRoom.visible = true; },
+});
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  void dt;
+  renderer.render(scene, camera);
+});
