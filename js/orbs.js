@@ -25,7 +25,7 @@ export const glowTexture = makeGlowTexture();
 const coreGeometry = new THREE.SphereGeometry(ORB.radius, 20, 14);
 
 class Orb {
-  constructor(hex) {
+  constructor(colour) {
     this.object = new THREE.Group();
     this.core = new THREE.Mesh(coreGeometry, new THREE.MeshBasicMaterial({ color: 0xffffff }));
     this.glow = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -40,12 +40,14 @@ class Orb {
     this.velocity = new THREE.Vector3();
     this.age = 0;
     this.fade = 1;
-    this.setColour(hex);
+    this.setColour(colour);
   }
 
   get position() { return this.object.position; }
 
-  setColour(hex) {
+  setColour(colour) {
+    const { hex } = colour;
+    this.colour = colour;
     this.hex = hex;
     this.core.material.color.setHex(hex).lerp(new THREE.Color(0xffffff), 0.35);
     this.glow.material.color.setHex(hex);
@@ -77,7 +79,7 @@ export class Spellbook {
     if (this.hasHover || this.held) return;
     this.anchor.copy(anchor);
     for (let i = 0; i < ORB.count; i++) {
-      const orb = new Orb(this.colour.hex);
+      const orb = new Orb(this.colour);
       orb.slot = i;
       orb.object.scale.setScalar(0.01);
       this.orbs.push(orb);
@@ -90,7 +92,7 @@ export class Spellbook {
 
   cycleColour(step = 1) {
     this.colourIndex = (this.colourIndex + step + COLOURS.length) % COLOURS.length;
-    for (const o of this.orbs) if (o.state === 'hover' || o.state === 'held') o.setColour(this.colour.hex);
+    for (const o of this.orbs) if (o.state === 'hover' || o.state === 'held') o.setColour(this.colour);
     toast(`Colour: ${this.colour.name}`);
   }
 

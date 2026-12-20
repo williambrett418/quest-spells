@@ -4,6 +4,9 @@ import { Hands } from './hands.js';
 import { Spellbook } from './orbs.js';
 import { Particles } from './particles.js';
 import { XRInput } from './xr-input.js';
+import { Targets } from './targets.js';
+import { onSpellHit } from './spells.js';
+import { ORB } from './config.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -72,7 +75,18 @@ const hands = new Hands(renderer, scene);
 const particles = new Particles(scene);
 setDesktopPointScale();
 const book = new Spellbook(scene, particles);
-const xrInput = new XRInput(hands, book);
+const targets = new Targets(scene);
+const xrInput = new XRInput(hands, book, targets, camera);
+
+// Orb-target collisions: burst in the orb's colour and call the spell hook.
+book.onMove = (orb, from, to) => {
+  const target = targets.hitTest(from, to, ORB.radius);
+  if (!target) return false;
+  book.explode(orb);
+  targets.flash(target, orb.hex);
+  onSpellHit(target.id, orb.colour.name);
+  return true;
+};
 
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
@@ -83,6 +97,7 @@ renderer.setAnimationLoop(() => {
     xrInput.update(dt);
   }
   book.update(dt);
+  targets.update(dt);
   particles.update(dt);
   renderer.render(scene, camera);
 });

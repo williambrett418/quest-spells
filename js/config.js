@@ -33,6 +33,6 @@ export const GESTURE = {
   fistOn: 0.075, // mean fingertip-to-palm distance
   fistOff: 0.1,
   pointHold: 1.0,
-  pointWobble: 0.06, // max reticle drift (m) while holding
+  pointWobble: 0.15, // max reticle drift (m) at targetDistance while holding
   targetDistance: 2.5,
 };
