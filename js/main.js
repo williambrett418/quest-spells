@@ -7,6 +7,7 @@ import { XRInput } from './xr-input.js';
 import { Targets } from './targets.js';
 import { onSpellHit } from './spells.js';
 import { ORB } from './config.js';
+import { DesktopInput } from './desktop.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -56,6 +57,8 @@ setupXR(renderer, {
   },
   onEnd: () => {
     desktopRoom.visible = true;
+    camera.position.set(0, 1.6, 0);
+    camera.rotation.set(0, 0, 0);
     setDesktopPointScale();
   },
 });
@@ -78,6 +81,10 @@ const book = new Spellbook(scene, particles);
 const targets = new Targets(scene);
 const xrInput = new XRInput(hands, book, targets, camera);
 
+const desktopInput = new DesktopInput(
+  renderer.domElement, camera, book, targets, [floor, wall], () => renderer.xr.isPresenting,
+);
+
 // Orb-target collisions: burst in the orb's colour and call the spell hook.
 book.onMove = (orb, from, to) => {
   const target = targets.hitTest(from, to, ORB.radius);
@@ -88,6 +95,9 @@ book.onMove = (orb, from, to) => {
   return true;
 };
 
+// Handy in the browser console for debugging.
+window.questSpells = { THREE, scene, camera, book, targets, particles, hands };
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -95,6 +105,8 @@ renderer.setAnimationLoop(() => {
   if (renderer.xr.isPresenting) {
     hands.update(dt, time);
     xrInput.update(dt);
+  } else {
+    desktopInput.update();
   }
   book.update(dt);
   targets.update(dt);
