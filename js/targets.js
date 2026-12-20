@@ -3,6 +3,7 @@
 // selected (you hold an orb out towards it) or locked (an orb is homing in),
 // it glows in that orb's colour.
 import * as THREE from 'three';
+import { AlexaEffect } from './alexa-effect.js';
 
 const RADIUS = 0.2; // hit sphere radius
 const IDLE_SPARKLE = 0xc8b8ff;
@@ -54,16 +55,18 @@ function makeRuneTexture() {
 const runeTexture = makeRuneTexture();
 
 function labelSprite(text) {
+  const w = 64 * Math.max(1, Math.ceil(text.length / 2));
   const c = document.createElement('canvas');
-  c.width = c.height = 64;
+  c.width = w;
+  c.height = 64;
   const g = c.getContext('2d');
   g.fillStyle = '#fff';
   g.font = 'bold 44px system-ui, sans-serif';
   g.textAlign = 'center';
   g.textBaseline = 'middle';
-  g.fillText(text, 32, 34);
+  g.fillText(text, w / 2, 34);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }));
-  s.scale.setScalar(0.08);
+  s.scale.set(0.08 * (w / 64), 0.08, 1);
   s.position.y = 0.32;
   return s;
 }
@@ -92,8 +95,10 @@ export class Targets {
   }
 
   // Place a target at position, turned to face lookAt (usually the player's head).
-  add(position, lookAt) {
-    const id = `target-${this.nextId++}`;
+  // opts: { id, label, hollow } where hollow leaves the centre see-through
+  // (used for the Alexa target, so the rune circle frames your real Echo).
+  add(position, lookAt, opts = {}) {
+    const id = opts.id ?? `target-${this.nextId++}`;
     const object = new THREE.Group();
     const ringMat = new THREE.MeshBasicMaterial({ color: 0xdddddd });
     const discMat = new THREE.MeshBasicMaterial({
@@ -105,13 +110,8 @@ export class Targets {
     });
     const rune = new THREE.Mesh(runeGeo, runeMat);
     rune.position.z = -0.005;
-    object.add(
-      rune,
-      new THREE.Mesh(ringGeo, ringMat),
-      new THREE.Mesh(discGeo, discMat),
-      new THREE.Mesh(dotGeo, ringMat),
-      labelSprite(id.split('-')[1]),
-    );
+    object.add(rune, new THREE.Mesh(ringGeo, ringMat), labelSprite(opts.label ?? id.split('-')[1]));
+    if (!opts.hollow) object.add(new THREE.Mesh(discGeo, discMat), new THREE.Mesh(dotGeo, ringMat));
     object.position.copy(position);
     if (lookAt) object.lookAt(lookAt.x, position.y, lookAt.z);
     object.scale.setScalar(0.01);
@@ -127,6 +127,22 @@ export class Targets {
     };
     this.list.push(target);
     return target;
+  }
+
+  // The Alexa target: a hollow rune circle framing your Echo, with an extra hit
+  // effect. There is only one; placing it again moves it.
+  placeAlexa(position, lookAt) {
+    this.remove('alexa');
+    const target = this.add(position, lookAt, { id: 'alexa', label: 'Alexa', hollow: true });
+    target.effect = new AlexaEffect(target, this.particles);
+    return target;
+  }
+
+  remove(id) {
+    const t = this.list.find((x) => x.id === id);
+    if (!t) return;
+    t.object.removeFromParent();
+    this.list = this.list.filter((x) => x !== t);
   }
 
   // First target touched by a sphere of radius r moving from a to b, or null.
@@ -151,6 +167,7 @@ export class Targets {
   }
 
   flash(target, hex) {
+    target.effect?.hit(hex);
     target.flash = 1;
     target.discMat.color.setHex(hex);
     target.ringMat.color.setHex(hex);
@@ -165,8 +182,9 @@ export class Targets {
     }
   }
 
-  showReticle(position, lookAt, progress) {
+  showReticle(position, lookAt, progress, scale = 1) {
     this.reticle.visible = true;
+    this.reticle.scale.setScalar(scale);
     this.reticle.position.copy(position);
     this.reticle.lookAt(lookAt);
     this.reticleFill.scale.setScalar(Math.max(0.01, progress));
@@ -179,6 +197,7 @@ export class Targets {
       t.spawn = Math.min(1, t.spawn + dt * 4);
       const want = t.selected ? 1 : 0;
       t.glow += (want - t.glow) * Math.min(1, dt * 8);
+      t.effect?.update(dt);
 
       const beat = t.locked ? 0.5 + 0.5 * Math.sin(performance.now() / 70) : 0;
       const pulse = 1 + t.flash * 0.25 + t.glow * 0.06 + beat * 0.05;

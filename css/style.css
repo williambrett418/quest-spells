@@ -61,3 +61,31 @@ kbd {
 [hidden] { display: none !important; }
 
 .build { font-size: 11px; font-weight: normal; color: #889; }
+
+#overlay { max-height: calc(100vh - 32px); overflow-y: auto; box-sizing: border-box; }
+
+#alexa-settings { margin-top: 6px; border-top: 1px solid #3a3a66; padding-top: 8px; }
+#alexa-settings summary { cursor: pointer; font-weight: bold; }
+#alexa-settings label { display: block; margin: 6px 0; font-size: 13px; color: #ccd; }
+#alexa-settings input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 2px;
+  padding: 5px 6px;
+  color: #eee;
+  background: #15152a;
+  border: 1px solid #44446e;
+  border-radius: 5px;
+}
+#alexa-settings .row { display: flex; gap: 8px; margin-top: 8px; }
+#alexa-settings button {
+  flex: 1;
+  padding: 7px;
+  color: #fff;
+  background: #2b2b55;
+  border: 1px solid #55558a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.hint { font-size: 12px; color: #99a; margin: 6px 0; }

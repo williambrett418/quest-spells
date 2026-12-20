@@ -1,6 +1,6 @@
 // Mouse and keyboard fallback for testing in a normal browser.
 //   Space: conjure   drag orb + release: throw
-//   Shift+click: place a target   right-drag: look around
+//   Shift+click: place a target   Alt+click: place the Alexa marker   right-drag: look around
 import * as THREE from 'three';
 import { ORB } from './config.js';
 
@@ -49,7 +49,7 @@ export class DesktopInput {
     if (e.button !== 0) return;
     this.setRay(e);
 
-    if (e.shiftKey) { this.placeTarget(); return; }
+    if (e.shiftKey || e.altKey) { this.placeTarget(e.altKey); return; }
 
     const ray = this.raycaster.ray;
     const orb = this.book.hovering
@@ -106,13 +106,14 @@ export class DesktopInput {
     this.book.release(v);
   }
 
-  placeTarget() {
+  placeTarget(alexa = false) {
     const hit = this.raycaster.intersectObjects(this.surfaces, false)[0];
     if (!hit) return;
     const pos = hit.point.clone();
     if (hit.object.name === 'floor') pos.y = 0.25;
     else pos.addScaledVector(hit.face.normal, 0.05);
-    this.targets.add(pos, this.camera.position);
+    if (alexa) this.targets.placeAlexa(pos, this.camera.position);
+    else this.targets.add(pos, this.camera.position);
   }
 
   update() {

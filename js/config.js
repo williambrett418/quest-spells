@@ -41,6 +41,7 @@ export const GESTURE = {
   fistOn: 0.075, // mean fingertip-to-palm distance
   fistOff: 0.1,
   pointHold: 1.0,
+  tagHold: 1.5, // pinch and hold this long on your Echo to tag it as Alexa
   pointWobble: 0.15, // max reticle drift (m) at targetDistance while holding
   targetDistance: 2.5,
 };

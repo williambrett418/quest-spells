@@ -1,6 +1,7 @@
 // Turns hand gestures into spell actions.
 import * as THREE from 'three';
 import { GESTURE } from './config.js';
+import { toast } from './ui.js';
 
 //   caster: the palm-up hand with the orbs hovering above it
 //   holder: the other hand, once it has grabbed an orb
@@ -14,6 +15,7 @@ export class XRInput {
     this.targets = targets;
     this.camera = camera;
     this.aim = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false };
+    this.tag = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false };
     this.caster = null;
     this.holder = null;
     this.awayTimer = 0;
@@ -33,6 +35,37 @@ export class XRInput {
         this.awayTimer = 0;
         book.conjure(h.palm);
       }
+    }
+
+    this.updateTagging(dt);
+  }
+
+  // Pinch and hold still on your Echo to tag it as the Alexa marker.
+  updateTagging(dt) {
+    const { tag, targets } = this;
+    const hand = this.hands.list.find((h) => h.tracked && h.pinch && !h.palmUp
+      && h !== this.holder && h !== this.caster);
+    if (!hand) { tag.hand = null; tag.done = false; return; }
+
+    if (tag.hand !== hand || hand.pinchPoint.distanceTo(tag.anchor) > 0.03) {
+      tag.hand = hand;
+      tag.anchor.copy(hand.pinchPoint);
+      tag.timer = 0;
+    }
+    if (tag.done) return;
+
+    tag.timer += dt;
+    const delay = 0.3; // quick pinches don't show anything
+    if (tag.timer < delay) return;
+    const head = this.camera.getWorldPosition(new THREE.Vector3());
+    const progress = Math.min(1, (tag.timer - delay) / GESTURE.tagHold);
+    targets.showReticle(tag.anchor, head, progress, 0.35);
+    if (progress >= 1) {
+      // You pinch on top of the Echo, so centre the rune circle a little lower, on the device.
+      targets.placeAlexa(tag.anchor.clone().add(new THREE.Vector3(0, -0.05, 0)), head);
+      targets.hideReticle();
+      tag.done = true;
+      toast('Alexa tagged');
     }
   }
 
