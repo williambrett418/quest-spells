@@ -61,6 +61,7 @@ export class DesktopInput {
     this.dragPlane.setFromNormalAndCoplanarPoint(facing, orb.position);
     this.dragging = true;
     this.history = [{ t: performance.now() / 1000, p: orb.position.clone() }];
+    this.book.setAim(ray.origin, ray.direction);
     this.dom.setPointerCapture(e.pointerId);
   }
 
@@ -76,6 +77,7 @@ export class DesktopInput {
     const p = this.raycaster.ray.intersectPlane(this.dragPlane, new THREE.Vector3());
     if (!p) return;
     this.book.hold(p);
+    this.book.setAim(this.raycaster.ray.origin, this.raycaster.ray.direction);
     const t = performance.now() / 1000;
     this.history.push({ t, p });
     while (this.history.length > 2 && t - this.history[0].t > 0.1) this.history.shift();
@@ -96,6 +98,11 @@ export class DesktopInput {
 
     const forward = this.camera.getWorldDirection(new THREE.Vector3());
     v.multiplyScalar(0.8).addScaledVector(forward, v.length() * FORWARD_BOOST);
+    // Letting go over a selected target throws at it, even without a flick.
+    const sel = this.book.selected;
+    if (sel && v.length() < 3) {
+      v.subVectors(sel.object.position, this.book.held.position).setY(0).normalize().multiplyScalar(3);
+    }
     this.book.release(v);
   }
 

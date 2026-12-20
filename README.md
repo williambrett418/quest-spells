@@ -14,14 +14,15 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 |---|---|
 | Palm up (hold briefly) | 5 spell orbs (red, blue, green, purple, gold) appear in an arc above your palm |
 | Pinch or make a fist near an orb with the other hand | Grabs it. The others vanish |
-| Throw and open your hand | Throw roughly towards a target (within 35° left or right) and aim assist curves the orb into it. Other throws fly with gravity and bounces. A slow release just drops it |
+| Hold the orb out towards a target | That target lights up in the orb's colour (spinning runes, swirling sparkles) to show it's selected |
+| Throw and open your hand | A throw roughly towards the selected target homes in on it. With nothing selected, a throw within 35° of a target still homes in. Other throws fly with gravity and bounces. A slow release just drops it |
 | Point (index out, others curled) and hold ~1 s | Places a numbered target 2.5 m along your finger |
 | Orb hits a target | Burst in the orb's colour, and `onSpellHit(targetId, colour)` fires |
 
 ## Desktop testing
 
 Open the same URL in any browser.
-<kbd>Space</kbd> conjures orbs. Drag an orb and flick it towards a target to throw it.
+<kbd>Space</kbd> conjures orbs. Drag an orb over a target to select it, then flick to throw.
 <kbd>Shift</kbd>+click places a target, and right-drag looks around.
 `window.questSpells` exposes the scene, the spellbook and the targets in the console.
 
@@ -54,7 +55,7 @@ Alexa (via Voice Monkey) and a Sky box (through a local bridge). Don't commit AP
 | `js/orbs.js` | Spellbook: conjure, grab, throw, aim assist, physics |
 | `js/orb-visual.js` | Spell-orb look: energy shell shader, core and halos |
 | `js/particles.js` | Pooled particles for trails and bursts |
-| `js/targets.js` | Targets, hit testing and the placement reticle |
+| `js/targets.js` | Targets (rune circle, sparkles, selected glow), hit testing, placement reticle |
 | `js/spells.js` | `onSpellHit` hook |
 | `js/config.js` | Colours, gesture thresholds, aim assist and physics tunables |
 

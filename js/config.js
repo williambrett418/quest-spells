@@ -18,7 +18,9 @@ export const ORB = {
 };
 
 export const AIM = {
-  coneDegrees: 35, // throws within this many degrees (left/right) of a target lock on
+  selectDegrees: 18, // hold the orb out within this angle of a target to select it
+  releaseDegrees: 75, // a selected target is hit by any throw within this angle of it
+  coneDegrees: 35, // with nothing selected, throws this close (left/right) to a target lock on
   minSpeed: 4, // homing orbs fly at least this fast
   turnRate: 5, // how hard a homing orb steers towards its target
 };

@@ -37,6 +37,15 @@ export class Spellbook {
     this.viewer = null; // camera, used to turn the orb arc towards you
     this.targets = null; // Targets, used by aim assist
     this.onMove = null; // (orb, from, to) => true if the orb hit something
+    this.aimOrigin = new THREE.Vector3(); // aim ray, set by the input each frame
+    this.aimDir = new THREE.Vector3();
+    this.selected = null; // target the held orb is aimed at
+  }
+
+  // Aim ray from the eye through the held orb (XR) or through the mouse (desktop).
+  setAim(origin, dir) {
+    this.aimOrigin.copy(origin);
+    this.aimDir.copy(dir).normalize();
   }
 
   get hovering() { return this.orbs.filter((o) => o.state === 'hover'); }
@@ -89,25 +98,38 @@ export class Spellbook {
     this.held = null;
     const fast = velocity.length() >= PHYSICS.minThrowSpeed;
     o.velocity.copy(velocity).multiplyScalar(fast ? PHYSICS.throwBoost : 1);
-    o.homing = fast ? this.pickTarget(o.position, o.velocity) : null;
+    o.homing = fast ? this.homingTarget(o) : null;
     o.state = 'flying';
     o.age = 0;
   }
 
-  // Aim assist: the target closest to the throw's horizontal direction,
-  // inside the assist cone. Up/down angle is ignored, since throws are lobbed.
-  pickTarget(from, velocity) {
+  // Which target a throw homes in on. The selected target wins if the throw goes
+  // roughly its way; otherwise use the throw direction alone.
+  homingTarget(o) {
+    const sel = this.selected;
+    if (sel) {
+      const to = _w.subVectors(sel.object.position, o.position).setY(0).normalize();
+      const dir = _v.set(o.velocity.x, 0, o.velocity.z).normalize();
+      if (to.dot(dir) > Math.cos(THREE.MathUtils.degToRad(AIM.releaseDegrees))) return sel;
+    }
+    return this.pickTarget(o.position, o.velocity, AIM.coneDegrees, true);
+  }
+
+  // Target closest to a direction, inside a cone. flat ignores up/down angle
+  // (for throws, which are lobbed); otherwise the full 3D angle is used.
+  pickTarget(from, direction, coneDegrees, flat) {
     if (!this.targets) return null;
-    const dir = _v.set(velocity.x, 0, velocity.z);
+    const dir = _v.copy(direction);
+    if (flat) dir.y = 0;
     if (dir.lengthSq() < 1e-4) return null;
     dir.normalize();
-    const cosCone = Math.cos(THREE.MathUtils.degToRad(AIM.coneDegrees));
+    const cosCone = Math.cos(THREE.MathUtils.degToRad(coneDegrees));
     let best = null;
     let bestScore = -Infinity;
     for (const t of this.targets.list) {
       const to = _w.subVectors(t.object.position, from);
       const dist = to.length();
-      to.y = 0;
+      if (flat) to.y = 0;
       if (to.lengthSq() < 1e-4) continue;
       const cos = to.normalize().dot(dir);
       if (cos < cosCone) continue;
@@ -146,6 +168,9 @@ export class Spellbook {
 
   update(dt) {
     this.time += dt;
+    this.selected = this.held && this.aimDir.lengthSq() > 0
+      ? this.pickTarget(this.aimOrigin, this.aimDir, AIM.selectDegrees, false)
+      : null;
     this.layoutHover(dt);
     for (const o of this.orbs) {
       if (o.state === 'flying') this.fly(o, dt);

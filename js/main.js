@@ -78,7 +78,7 @@ const hands = new Hands(renderer, scene);
 const particles = new Particles(scene);
 setDesktopPointScale();
 const book = new Spellbook(scene, particles);
-const targets = new Targets(scene);
+const targets = new Targets(scene, particles);
 book.viewer = camera;
 book.targets = targets;
 const xrInput = new XRInput(hands, book, targets, camera);
@@ -100,6 +100,14 @@ book.onMove = (orb, from, to) => {
 // Handy in the browser console for debugging.
 window.questSpells = { THREE, scene, camera, book, targets, particles, hands };
 
+// A homing orb locks its target; otherwise light up the one the held orb is aimed at.
+function updateTargetHighlight() {
+  const homing = book.orbs.find((o) => o.state === 'flying' && o.homing);
+  if (homing) targets.setHighlight(homing.homing, homing.hex, true);
+  else if (book.selected) targets.setHighlight(book.selected, book.held.hex, false);
+  else targets.setHighlight(null);
+}
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -111,6 +119,7 @@ renderer.setAnimationLoop(() => {
     desktopInput.update();
   }
   book.update(dt);
+  updateTargetHighlight();
   targets.update(dt);
   particles.update(dt);
   renderer.render(scene, camera);

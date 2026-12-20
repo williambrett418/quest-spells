@@ -1,10 +1,57 @@
 // Targets placed in the room, plus the reticle shown while placing one.
+// Each target has a turning rune circle and drifting sparkles. When it is
+// selected (you hold an orb out towards it) or locked (an orb is homing in),
+// it glows in that orb's colour.
 import * as THREE from 'three';
 
 const RADIUS = 0.2; // hit sphere radius
+const IDLE_SPARKLE = 0xc8b8ff;
 const ringGeo = new THREE.TorusGeometry(0.16, 0.012, 10, 48);
 const discGeo = new THREE.CircleGeometry(0.15, 40);
 const dotGeo = new THREE.CircleGeometry(0.03, 20);
+const runeGeo = new THREE.PlaneGeometry(0.56, 0.56);
+
+// Procedural rune circle: two rings with angular glyphs between them.
+function makeRuneTexture() {
+  const size = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d');
+  const mid = size / 2;
+  g.strokeStyle = '#fff';
+  g.lineCap = 'round';
+  g.shadowColor = '#fff';
+  g.shadowBlur = 6;
+
+  g.lineWidth = 2;
+  for (const r of [96, 122]) {
+    g.beginPath();
+    g.arc(mid, mid, r, 0, Math.PI * 2);
+    g.stroke();
+  }
+
+  let seed = 7;
+  const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const glyphs = 14;
+  g.lineWidth = 2.5;
+  for (let i = 0; i < glyphs; i++) {
+    g.save();
+    g.translate(mid, mid);
+    g.rotate((i / glyphs) * Math.PI * 2);
+    g.translate(0, -109);
+    g.beginPath();
+    g.moveTo(0, -8); g.lineTo(0, 8); // stem
+    for (let k = 0; k < 2; k++) { // a couple of random branches
+      const y = (rand() - 0.5) * 12;
+      g.moveTo(0, y);
+      g.lineTo((rand() < 0.5 ? -1 : 1) * (4 + rand() * 4), y + (rand() - 0.5) * 10);
+    }
+    g.stroke();
+    g.restore();
+  }
+  return new THREE.CanvasTexture(c);
+}
+const runeTexture = makeRuneTexture();
 
 function labelSprite(text) {
   const c = document.createElement('canvas');
@@ -17,16 +64,20 @@ function labelSprite(text) {
   g.fillText(text, 32, 34);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthWrite: false }));
   s.scale.setScalar(0.08);
-  s.position.y = 0.24;
+  s.position.y = 0.32;
   return s;
 }
 
 const _closest = new THREE.Vector3();
 const _seg = new THREE.Line3();
+const _p = new THREE.Vector3();
+const _v = new THREE.Vector3();
+const _c = new THREE.Color();
 
 export class Targets {
-  constructor(scene) {
+  constructor(scene, particles) {
     this.scene = scene;
+    this.particles = particles;
     this.list = [];
     this.nextId = 1;
 
@@ -48,7 +99,14 @@ export class Targets {
     const discMat = new THREE.MeshBasicMaterial({
       color: 0x222233, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false,
     });
+    const runeMat = new THREE.MeshBasicMaterial({
+      map: runeTexture, color: IDLE_SPARKLE, transparent: true, opacity: 0.35,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const rune = new THREE.Mesh(runeGeo, runeMat);
+    rune.position.z = -0.005;
     object.add(
+      rune,
       new THREE.Mesh(ringGeo, ringMat),
       new THREE.Mesh(discGeo, discMat),
       new THREE.Mesh(dotGeo, ringMat),
@@ -56,9 +114,17 @@ export class Targets {
     );
     object.position.copy(position);
     if (lookAt) object.lookAt(lookAt.x, position.y, lookAt.z);
-    this.scene.add(object);
-    const target = { id, object, ringMat, discMat, flash: 0, radius: RADIUS, spawn: 0 };
     object.scale.setScalar(0.01);
+    this.scene.add(object);
+    object.updateMatrixWorld();
+    const target = {
+      id, object, ringMat, discMat, rune, runeMat,
+      radius: RADIUS, spawn: 0, flash: 0,
+      glow: 0, // 0 idle … 1 fully selected
+      glowHex: IDLE_SPARKLE,
+      locked: false,
+      sparkleDebt: 0,
+    };
     this.list.push(target);
     return target;
   }
@@ -74,10 +140,29 @@ export class Targets {
     return null;
   }
 
+  // Mark one target as selected (or locked on) in an orb's colour; null clears.
+  setHighlight(target, hex, locked = false) {
+    for (const t of this.list) {
+      const on = t === target;
+      t.selected = on;
+      t.locked = on && locked;
+      if (on) t.glowHex = hex;
+    }
+  }
+
   flash(target, hex) {
     target.flash = 1;
     target.discMat.color.setHex(hex);
     target.ringMat.color.setHex(hex);
+    // A ring of sparkles bursting outwards from the rim
+    const n = 48;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2;
+      _p.set(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0);
+      target.object.localToWorld(_p);
+      _v.subVectors(_p, target.object.position).normalize().multiplyScalar(1.6 + Math.random());
+      this.particles.emit(_p, _v, i % 3 ? hex : 0xffffff, 0.6 + Math.random() * 0.3, 0.02, 0);
+    }
   }
 
   showReticle(position, lookAt, progress) {
@@ -92,16 +177,46 @@ export class Targets {
   update(dt) {
     for (const t of this.list) {
       t.spawn = Math.min(1, t.spawn + dt * 4);
-      const pulse = 1 + t.flash * 0.25;
+      const want = t.selected ? 1 : 0;
+      t.glow += (want - t.glow) * Math.min(1, dt * 8);
+
+      const beat = t.locked ? 0.5 + 0.5 * Math.sin(performance.now() / 70) : 0;
+      const pulse = 1 + t.flash * 0.25 + t.glow * 0.06 + beat * 0.05;
       t.object.scale.setScalar(t.spawn * pulse);
+
+      // Rune circle: faster spin, brighter and coloured when selected
+      t.rune.rotation.z -= dt * (0.35 + t.glow * 2.8);
+      t.runeMat.color.setHex(IDLE_SPARKLE).lerp(_c.setHex(t.glowHex), t.glow);
+      t.runeMat.opacity = 0.35 + t.glow * 0.6 + beat * 0.2;
+      t.rune.scale.setScalar(1 + t.glow * 0.12);
+
       if (t.flash > 0) {
         t.flash = Math.max(0, t.flash - dt * 1.5);
         t.discMat.opacity = 0.45 + t.flash * 0.5;
-        if (t.flash === 0) {
-          t.ringMat.color.setHex(0xdddddd);
-          t.discMat.color.setHex(0x222233);
-        }
+        if (t.flash === 0) t.discMat.color.setHex(0x222233);
       }
+      if (t.flash === 0) t.ringMat.color.setHex(0xdddddd).lerp(_c.setHex(t.glowHex), t.glow);
+
+      this.sparkle(t, dt);
+    }
+  }
+
+  // Sparkles orbiting the rim and drifting up: a trickle when idle, a swirl when selected.
+  sparkle(t, dt) {
+    t.sparkleDebt += dt * (4 + t.glow * 70 + (t.locked ? 40 : 0));
+    const hex = t.glow > 0.3 ? t.glowHex : IDLE_SPARKLE;
+    while (t.sparkleDebt >= 1) {
+      t.sparkleDebt -= 1;
+      const a = Math.random() * Math.PI * 2;
+      const r = 0.2 + Math.random() * 0.06 + t.glow * 0.03;
+      _p.set(Math.cos(a) * r, Math.sin(a) * r, (Math.random() - 0.5) * 0.04);
+      t.object.localToWorld(_p);
+      // Tangential swirl (in the target's plane) plus a gentle rise
+      _v.set(-Math.sin(a), Math.cos(a), 0).transformDirection(t.object.matrixWorld)
+        .multiplyScalar(0.1 + t.glow * 0.35);
+      _v.y += 0.06;
+      const white = Math.random() < 0.2;
+      this.particles.emit(_p, _v, white ? 0xffffff : hex, 0.5 + Math.random() * 0.6, 0.01 + Math.random() * 0.012 + t.glow * 0.006);
     }
   }
 }
