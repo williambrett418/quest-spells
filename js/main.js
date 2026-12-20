@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { setupXR } from './xr.js';
+import { Hands } from './hands.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -52,9 +53,12 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
+const hands = new Hands(renderer, scene);
+
 const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
-  void dt;
+  const time = clock.elapsedTime;
+  if (renderer.xr.isPresenting) hands.update(dt, time);
   renderer.render(scene, camera);
 });
