@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { setupXR } from './xr.js';
 import { Hands } from './hands.js';
 import { Spellbook } from './orbs.js';
+import { Particles } from './particles.js';
 import { XRInput } from './xr-input.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -45,18 +46,32 @@ const ui = {
 setupXR(renderer, {
   button: ui.button,
   status: ui.status,
-  onStart: () => { desktopRoom.visible = false; },
-  onEnd: () => { desktopRoom.visible = true; },
+  onStart: (session) => {
+    desktopRoom.visible = false;
+    const layer = session.renderState.baseLayer;
+    particles.setViewportHalfHeight(layer ? layer.framebufferHeight / 2 : 900);
+  },
+  onEnd: () => {
+    desktopRoom.visible = true;
+    setDesktopPointScale();
+  },
 });
+
+function setDesktopPointScale() {
+  particles.setViewportHalfHeight((window.innerHeight * renderer.getPixelRatio()) / 2);
+}
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  if (!renderer.xr.isPresenting) setDesktopPointScale();
 });
 
 const hands = new Hands(renderer, scene);
-const book = new Spellbook(scene);
+const particles = new Particles(scene);
+setDesktopPointScale();
+const book = new Spellbook(scene, particles);
 const xrInput = new XRInput(hands, book);
 
 const clock = new THREE.Clock();
@@ -68,5 +83,6 @@ renderer.setAnimationLoop(() => {
     xrInput.update(dt);
   }
   book.update(dt);
+  particles.update(dt);
   renderer.render(scene, camera);
 });

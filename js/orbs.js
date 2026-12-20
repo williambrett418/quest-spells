@@ -2,7 +2,7 @@
 // desktop mouse) call conjure / setAnchor / cycleColour / tryGrab / hold /
 // release, so the spell logic doesn't depend on the input device.
 import * as THREE from 'three';
-import { COLOURS, ORB } from './config.js';
+import { COLOURS, ORB, PHYSICS } from './config.js';
 import { toast } from './ui.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -59,8 +59,9 @@ class Orb {
 }
 
 export class Spellbook {
-  constructor(scene) {
+  constructor(scene, particles) {
     this.scene = scene;
+    this.particles = particles;
     this.colourIndex = 0;
     this.orbs = [];
     this.anchor = new THREE.Vector3();
@@ -118,6 +119,17 @@ export class Spellbook {
     if (this.held) this.held.position.copy(point);
   }
 
+  // Let go of the held orb. A fast release is a throw; a slow one just drops it.
+  release(velocity) {
+    const o = this.held;
+    if (!o) return;
+    this.held = null;
+    const fast = velocity.length() >= PHYSICS.minThrowSpeed;
+    o.velocity.copy(velocity).multiplyScalar(fast ? PHYSICS.throwBoost : 1);
+    o.state = 'flying';
+    o.age = 0;
+  }
+
   // Lay hovering orbs out in a slowly turning ring above the anchor.
   layoutHover(dt) {
     const ring = this.hovering;
@@ -141,6 +153,8 @@ export class Spellbook {
     this.time += dt;
     this.layoutHover(dt);
     for (const o of this.orbs) {
+      if (o.state === 'flying') this.fly(o, dt);
+      else if (o.state === 'held') this.sparkle(o, 1, 0.3);
       if (o.state === 'fading') {
         o.fade -= dt * 3;
         o.object.scale.setScalar(Math.max(0.001, o.fade));
@@ -149,6 +163,45 @@ export class Spellbook {
       }
     }
     this.removeDead();
+  }
+
+  fly(o, dt) {
+    const p = o.position;
+    const v = o.velocity;
+    const prev = p.clone();
+    v.y += PHYSICS.gravity * dt;
+    v.multiplyScalar(Math.max(0, 1 - PHYSICS.drag * dt));
+    p.addScaledVector(v, dt);
+
+    if (p.y < ORB.radius) { // bounce on the floor (y = 0 in local-floor space)
+      p.y = ORB.radius;
+      v.y = -v.y * PHYSICS.restitution;
+      v.x *= 0.8;
+      v.z *= 0.8;
+    }
+
+    if (this.onMove?.(o, prev, p)) return; // a collision consumed the orb
+    this.sparkle(o, 4, 0.5, prev);
+
+    o.age += dt;
+    if (o.age > ORB.lifetime) o.state = 'fading';
+  }
+
+  // Trail particles, spread along the segment travelled this frame.
+  sparkle(o, count, life, from = o.position) {
+    const jitter = new THREE.Vector3();
+    const at = new THREE.Vector3();
+    for (let i = 0; i < count; i++) {
+      at.lerpVectors(from, o.position, Math.random());
+      jitter.randomDirection().multiplyScalar(0.05 + Math.random() * 0.1);
+      this.particles.emit(at, jitter, o.hex, life * (0.6 + Math.random() * 0.6), 0.012 + Math.random() * 0.012);
+    }
+  }
+
+  // Remove an orb with a burst of particles in its colour.
+  explode(o) {
+    this.particles.burst(o.position, o.hex);
+    o.state = 'dead';
   }
 
   removeDead() {

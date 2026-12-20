@@ -53,7 +53,7 @@ export class XRInput {
     if (!book.held) { this.holder = null; return; }
     if (holder.tracked) book.hold(holder.grabPoint);
     if (holder.grabEnded || !holder.tracked) {
-      book.release?.(holder.velocity);
+      book.release(holder.velocity);
       this.holder = null;
     }
   }
