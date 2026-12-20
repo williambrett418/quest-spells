@@ -36,6 +36,9 @@ export const PHYSICS = {
 export const GESTURE = {
   palmUpDot: 0.65, // palm normal · world up
   palmUpHold: 0.4,
+  palmDownDot: -0.3, // orbs go away when the palm faces this far down…
+  palmDownHold: 0.25, // …for this long
+  lostHold: 1.5, // or when the caster hand is untracked this long
   pinchOn: 0.025, // thumb-index tip distance
   pinchOff: 0.045,
   fistOn: 0.075, // mean fingertip-to-palm distance

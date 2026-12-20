@@ -2,7 +2,7 @@
 
 const SESSION_INIT = {
   requiredFeatures: ['local-floor'],
-  optionalFeatures: ['hand-tracking'],
+  optionalFeatures: ['hand-tracking', 'anchors'],
 };
 
 export async function setupXR(renderer, { button, status, onStart, onEnd }) {

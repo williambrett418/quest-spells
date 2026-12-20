@@ -161,7 +161,7 @@ export class Spellbook {
         .addScaledVector(UP, ORB.hoverHeight - Math.abs(k) * 0.012 + bob)
         .addScaledVector(towardViewer, Math.abs(k) * 0.015);
       if (dt === 0) o.position.copy(target);
-      else o.position.lerp(target, Math.min(1, dt * 20));
+      else o.position.lerp(target, Math.min(1, dt * 35)); // follow the palm closely
       o.object.scale.setScalar(Math.min(1, o.object.scale.x + dt * 4));
     }
   }

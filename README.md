@@ -12,7 +12,8 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 
 | Gesture | Effect |
 |---|---|
-| Palm up (hold briefly) | 5 spell orbs (red, blue, green, purple, gold) appear in an arc above your palm |
+| Palm up (hold briefly) | 5 spell orbs (red, blue, green, purple, gold) appear in an arc above your palm and follow it |
+| Turn that palm down | The orbs go away |
 | Pinch or make a fist near an orb with the other hand | Grabs it. The others vanish |
 | Hold the orb out towards a target | That target lights up in the orb's colour (spinning runes, swirling sparkles) to show it's selected |
 | Throw and open your hand | A throw roughly towards the selected target homes in on it. With nothing selected, a throw within 35° of a target still homes in. Other throws fly with gravity and bounces. A slow release just drops it |
@@ -51,7 +52,8 @@ Tag real devices in your room, then hit them with spells.
    Pinch near a device you've already tagged to move its circle.
 
 There's a 3-second cooldown per device. Settings live in that browser's localStorage only, never in this repo.
-Devices have to be tagged again each session, because WebXR room coordinates reset when you enter.
+Tagged devices are saved as **persistent anchors** in your room (from Quest Space Setup), so they reappear in the same
+place next session. Tag a device again to move it. Removing a device from the list forgets its anchor.
 
 ## Smart-home hook
 
@@ -76,6 +78,7 @@ how a Sky box could be wired in later (through a local bridge). Don't commit API
 | `js/orbs.js` | Spellbook: conjure, grab, throw, aim assist, physics |
 | `js/orb-visual.js` | Spell-orb look: energy shell shader, core and halos |
 | `js/particles.js` | Pooled particles for trails and bursts |
+| `js/anchors.js` | Persistent spatial anchors, so tagged devices are remembered between sessions |
 | `js/targets.js` | Targets (rune circle, sparkles, selected glow), hit testing, placement reticle |
 | `js/spells.js` | `onSpellHit` hook |
 | `js/devices.js` | Smart devices (speakers, lights), what a hit does, and the settings panel |
@@ -85,5 +88,5 @@ how a Sky box could be wired in later (through a local bridge). Don't commit API
 
 ## Known limits
 
-- Targets sit at a fixed 2.5 m along your finger rather than snapping to real walls. They aren't saved between sessions.
+- Plain targets sit at a fixed 2.5 m along your finger rather than snapping to real walls. Unlike devices, they aren't saved between sessions.
 - Floor bounces assume `y = 0` is the floor (`local-floor`). There's no collision with walls or furniture.

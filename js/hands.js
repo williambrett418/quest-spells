@@ -22,6 +22,7 @@ class HandState {
     this.velocity = new THREE.Vector3();
 
     this.palmUp = false;
+    this.palmDot = 0; // palm normal · world up: 1 facing up, -1 facing down
     this.pinch = false;
     this.fist = false;
     this.pointing = false;
@@ -70,7 +71,8 @@ class HandState {
 
     // WebXR joint axes: -Y points out of the palm.
     this.palmNormal.set(0, -1, 0).applyQuaternion(meta.quaternion);
-    const facingUp = this.palmNormal.dot(UP) > GESTURE.palmUpDot;
+    this.palmDot = this.palmNormal.dot(UP);
+    const facingUp = this.palmDot > GESTURE.palmUpDot;
     this._palmUpTimer = facingUp ? this._palmUpTimer + dt : 0;
     this.palmUp = this._palmUpTimer >= GESTURE.palmUpHold;
 

@@ -7,10 +7,17 @@ import { getDevice, nextDeviceToTag } from './devices.js';
 //   caster: the palm-up hand with the orbs hovering above it
 //   holder: the other hand, once it has grabbed an orb
 
-const DISMISS_AFTER = 1.2; // seconds the caster's palm can be turned away before the orbs vanish
+// Keeps a target where its room anchor says it is.
+export function followPose(target) {
+  return (p, q) => {
+    target.object.position.set(p.x, p.y, p.z);
+    target.object.quaternion.set(q.x, q.y, q.z, q.w);
+  };
+}
 
 export class XRInput {
-  constructor(hands, book, targets, camera) {
+  constructor(hands, book, targets, camera, anchors) {
+    this.anchors = anchors;
     this.hands = hands;
     this.book = book;
     this.targets = targets;
@@ -19,7 +26,8 @@ export class XRInput {
     this.tag = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false };
     this.caster = null;
     this.holder = null;
-    this.awayTimer = 0;
+    this.downTimer = 0;
+    this.lostTimer = 0;
   }
 
   update(dt) {
@@ -33,7 +41,7 @@ export class XRInput {
       const h = hands.list.find((x) => x.tracked && x.palmUp);
       if (h) {
         this.caster = h;
-        this.awayTimer = 0;
+        this.downTimer = this.lostTimer = 0;
         book.conjure(h.palm);
       }
     }
@@ -70,17 +78,23 @@ export class XRInput {
       const device = near ? getDevice(near.id) : nextDeviceToTag(targets.deviceIds);
       if (!device) { toast('All devices are tagged'); return; }
       // You pinch on top of the device, so centre the rune circle a little lower, on it.
-      targets.placeDevice(device, tag.anchor.clone().add(new THREE.Vector3(0, -0.05, 0)), head);
+      const t = targets.placeDevice(device, tag.anchor.clone().add(new THREE.Vector3(0, -0.05, 0)), head);
+      // Anchor it to the room so it's still there next session
+      this.anchors?.place(device.id, t.object.position, t.object.quaternion, followPose(t));
       toast(`${device.name} tagged`);
     }
   }
 
   updateCaster(dt) {
     const { caster, book } = this;
-    if (caster.tracked) book.setAnchor(caster.palm);
+    if (caster.tracked) book.setAnchor(caster.palm); // orbs follow the palm wherever it moves
 
-    this.awayTimer = caster.tracked && caster.palmUp ? 0 : this.awayTimer + dt;
-    if (this.awayTimer > DISMISS_AFTER || !book.hasHover) {
+    // Orbs stay while the palm is roughly up. Turning it down, or losing tracking
+    // for a while, sends them away.
+    const down = caster.tracked && caster.palmDot < GESTURE.palmDownDot;
+    this.downTimer = down ? this.downTimer + dt : 0;
+    this.lostTimer = caster.tracked ? 0 : this.lostTimer + dt;
+    if (this.downTimer > GESTURE.palmDownHold || this.lostTimer > GESTURE.lostHold || !book.hasHover) {
       book.dismiss();
       this.caster = null;
       return;

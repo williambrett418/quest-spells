@@ -3,12 +3,13 @@ import { setupXR } from './xr.js';
 import { Hands } from './hands.js';
 import { Spellbook } from './orbs.js';
 import { Particles } from './particles.js';
-import { XRInput } from './xr-input.js';
+import { XRInput, followPose } from './xr-input.js';
+import { Anchors } from './anchors.js';
 import { Targets } from './targets.js';
 import { onSpellHit } from './spells.js';
 import { ORB } from './config.js';
 import { DesktopInput } from './desktop.js';
-import { setupDevicePanel } from './devices.js';
+import { setupDevicePanel, getDevice } from './devices.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -55,10 +56,21 @@ setupXR(renderer, {
   status: ui.status,
   onStart: (session) => {
     desktopRoom.visible = false;
+    // Bring back device targets anchored in earlier sessions
+    anchors.restoreAll((id) => {
+      const device = getDevice(id);
+      if (!device) return null;
+      let target = null;
+      return (p, q) => {
+        if (!target || !targets.list.includes(target)) target = targets.placeDevice(device, p, null);
+        followPose(target)(p, q);
+      };
+    });
     const layer = session.renderState.baseLayer;
     particles.setViewportHalfHeight(layer ? layer.framebufferHeight / 2 : 900);
   },
   onEnd: () => {
+    anchors.endSession();
     desktopRoom.visible = true;
     camera.position.set(0, 1.6, 0);
     camera.rotation.set(0, 0, 0);
@@ -84,7 +96,8 @@ const book = new Spellbook(scene, particles);
 const targets = new Targets(scene, particles);
 book.viewer = camera;
 book.targets = targets;
-const xrInput = new XRInput(hands, book, targets, camera);
+const anchors = new Anchors(renderer);
+const xrInput = new XRInput(hands, book, targets, camera, anchors);
 
 const desktopInput = new DesktopInput(
   renderer.domElement, camera, book, targets, [floor, wall], () => renderer.xr.isPresenting,
@@ -117,6 +130,7 @@ renderer.setAnimationLoop(() => {
   const time = clock.elapsedTime;
   if (renderer.xr.isPresenting) {
     hands.update(dt, time);
+    anchors.update();
     xrInput.update(dt);
   } else {
     desktopInput.update();
