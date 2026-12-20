@@ -89,3 +89,12 @@ kbd {
   cursor: pointer;
 }
 .hint { font-size: 12px; color: #99a; margin: 6px 0; }
+
+#device-settings fieldset.device {
+  margin: 8px 0;
+  padding: 6px 10px 8px;
+  border: 1px solid #44446e;
+  border-radius: 8px;
+}
+#device-settings legend { font-size: 12px; color: #aab; padding: 0 4px; }
+#device-settings details summary { font-weight: normal; font-size: 13px; }

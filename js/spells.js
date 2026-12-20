@@ -2,12 +2,13 @@
 //  SPELL HOOK: smart-home actions go here.
 //
 //  onSpellHit(targetId, colour) runs every time an orb hits a target.
-//    targetId: 'alexa' for the Alexa marker on your Echo, otherwise
-//              'target-1', 'target-2', … in the order you placed them
+//    targetId: a smart device's id ('alexa', 'lamp', … from its name in the
+//              Smart home panel), or 'target-1', 'target-2', … for plain targets
 //    colour:   'red' | 'blue' | 'green' | 'purple' | 'gold'
 //
-//  • Alexa: handled by voice-monkey.js (announcement plus optional routine
-//    per colour). Set it up in the "Alexa (Voice Monkey)" panel on the page.
+//  • Smart devices (Echo speakers, lights): handled by devices.js through
+//    Voice Monkey. Speakers announce a spell line; any device can fire an
+//    Alexa routine per colour (e.g. set a bulb red). Set up in "Smart home".
 //
 //  • Sky box (later): Sky Q / Sky Stream control goes over the local network,
 //    and a browser page can't open raw TCP sockets. An HTTPS page also can't
@@ -15,7 +16,7 @@
 //    Assistant, Node-RED, or a tiny Node server with HTTPS) and fetch() that.
 // ─────────────────────────────────────────────────────────────────────────────
 import { toast } from './ui.js';
-import { alexaSpell } from './voice-monkey.js';
+import { getDevice, deviceSpell } from './devices.js';
 
 // Actions for ordinary targets, to fill in later:
 // const ACTIONS = {
@@ -25,9 +26,10 @@ import { alexaSpell } from './voice-monkey.js';
 export function onSpellHit(targetId, colour) {
   console.log(`[spell] ${colour} hit ${targetId}`);
 
-  if (targetId === 'alexa') {
-    const sent = alexaSpell(colour);
-    toast(sent ? `${colour} spell → Alexa` : `${colour} spell hit Alexa`);
+  const device = getDevice(targetId);
+  if (device) {
+    const sent = deviceSpell(targetId, colour);
+    toast(sent ? `${colour} spell → ${device.name}` : `${colour} spell hit ${device.name}`);
     return;
   }
 

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { GESTURE } from './config.js';
 import { toast } from './ui.js';
+import { getDevice, nextDeviceToTag } from './devices.js';
 
 //   caster: the palm-up hand with the orbs hovering above it
 //   holder: the other hand, once it has grabbed an orb
@@ -40,7 +41,9 @@ export class XRInput {
     this.updateTagging(dt);
   }
 
-  // Pinch and hold still on your Echo to tag it as the Alexa marker.
+  // Pinch and hold still on a device (Echo, lamp…) to tag it. Pinching near a
+  // device you've already tagged moves it; otherwise the next untagged device
+  // in the Smart home list is used.
   updateTagging(dt) {
     const { tag, targets } = this;
     const hand = this.hands.list.find((h) => h.tracked && h.pinch && !h.palmUp
@@ -61,11 +64,14 @@ export class XRInput {
     const progress = Math.min(1, (tag.timer - delay) / GESTURE.tagHold);
     targets.showReticle(tag.anchor, head, progress, 0.35);
     if (progress >= 1) {
-      // You pinch on top of the Echo, so centre the rune circle a little lower, on the device.
-      targets.placeAlexa(tag.anchor.clone().add(new THREE.Vector3(0, -0.05, 0)), head);
-      targets.hideReticle();
       tag.done = true;
-      toast('Alexa tagged');
+      targets.hideReticle();
+      const near = targets.deviceNear(tag.anchor);
+      const device = near ? getDevice(near.id) : nextDeviceToTag(targets.deviceIds);
+      if (!device) { toast('All devices are tagged'); return; }
+      // You pinch on top of the device, so centre the rune circle a little lower, on it.
+      targets.placeDevice(device, tag.anchor.clone().add(new THREE.Vector3(0, -0.05, 0)), head);
+      toast(`${device.name} tagged`);
     }
   }
 

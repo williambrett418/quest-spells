@@ -1,6 +1,6 @@
-// Extra hit effect for the Alexa target (the rune circle around your Echo):
-// shockwave rings rippling out from the rune circle, a column of sparkles
-// rising from the Echo, and a bright flash.
+// Extra hit effect for smart-device targets (the rune circle around your Echo,
+// lamp, …): shockwave rings rippling out from the rune circle and a column of
+// sparkles rising from the device.
 import * as THREE from 'three';
 
 const waveGeo = new THREE.RingGeometry(0.96, 1, 64);
@@ -8,7 +8,7 @@ const waveGeo = new THREE.RingGeometry(0.96, 1, 64);
 const _p = new THREE.Vector3();
 const _v = new THREE.Vector3();
 
-export class AlexaEffect {
+export class DeviceEffect {
   // target: the target record whose object (rune circle group) we decorate
   constructor(target, particles) {
     this.target = target;
@@ -50,7 +50,7 @@ export class AlexaEffect {
     });
   }
 
-  // Sparkles spiralling up out of the Echo
+  // Sparkles spiralling up out of the device
   column(dt, e) {
     const centre = this.target.object.position;
     const n = Math.ceil(dt * 150 * e);

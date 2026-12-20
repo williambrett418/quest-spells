@@ -3,7 +3,7 @@
 // selected (you hold an orb out towards it) or locked (an orb is homing in),
 // it glows in that orb's colour.
 import * as THREE from 'three';
-import { AlexaEffect } from './alexa-effect.js';
+import { DeviceEffect } from './device-effect.js';
 
 const RADIUS = 0.2; // hit sphere radius
 const IDLE_SPARKLE = 0xc8b8ff;
@@ -96,7 +96,7 @@ export class Targets {
 
   // Place a target at position, turned to face lookAt (usually the player's head).
   // opts: { id, label, hollow } where hollow leaves the centre see-through
-  // (used for the Alexa target, so the rune circle frames your real Echo).
+  // (used for device targets, so the rune circle frames your real Echo or lamp).
   add(position, lookAt, opts = {}) {
     const id = opts.id ?? `target-${this.nextId++}`;
     const object = new THREE.Group();
@@ -129,13 +129,21 @@ export class Targets {
     return target;
   }
 
-  // The Alexa target: a hollow rune circle framing your Echo, with an extra hit
-  // effect. There is only one; placing it again moves it.
-  placeAlexa(position, lookAt) {
-    this.remove('alexa');
-    const target = this.add(position, lookAt, { id: 'alexa', label: 'Alexa', hollow: true });
-    target.effect = new AlexaEffect(target, this.particles);
+  // A smart-device target: a hollow rune circle framing the real device, with
+  // its name and an extra hit effect. Placing the same device again moves it.
+  placeDevice(device, position, lookAt) {
+    this.remove(device.id);
+    const target = this.add(position, lookAt, { id: device.id, label: device.name, hollow: true });
+    target.device = true;
+    target.effect = new DeviceEffect(target, this.particles);
     return target;
+  }
+
+  // Ids of devices tagged so far, and the device target (if any) near a point.
+  get deviceIds() { return this.list.filter((t) => t.device).map((t) => t.id); }
+
+  deviceNear(point, within = 0.4) {
+    return this.list.find((t) => t.device && t.object.position.distanceTo(point) < within) || null;
   }
 
   remove(id) {

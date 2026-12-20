@@ -1,8 +1,10 @@
 // Mouse and keyboard fallback for testing in a normal browser.
 //   Space: conjure   drag orb + release: throw
-//   Shift+click: place a target   Alt+click: place the Alexa marker   right-drag: look around
+//   Shift+click: place a target   Alt+click: tag the next smart device   right-drag: look around
 import * as THREE from 'three';
 import { ORB } from './config.js';
+import { getDevice, nextDeviceToTag } from './devices.js';
+import { toast } from './ui.js';
 
 const PALM = new THREE.Vector3(0, 1.25, -0.5); // virtual palm, low in front of the camera
 const FORWARD_BOOST = 1.5; // a mouse can't push forwards, so flick speed becomes depth
@@ -106,14 +108,18 @@ export class DesktopInput {
     this.book.release(v);
   }
 
-  placeTarget(alexa = false) {
+  placeTarget(device = false) {
     const hit = this.raycaster.intersectObjects(this.surfaces, false)[0];
     if (!hit) return;
     const pos = hit.point.clone();
     if (hit.object.name === 'floor') pos.y = 0.25;
     else pos.addScaledVector(hit.face.normal, 0.05);
-    if (alexa) this.targets.placeAlexa(pos, this.camera.position);
-    else this.targets.add(pos, this.camera.position);
+    if (!device) { this.targets.add(pos, this.camera.position); return; }
+    const near = this.targets.deviceNear(pos);
+    const d = near ? getDevice(near.id) : nextDeviceToTag(this.targets.deviceIds);
+    if (!d) { toast('All devices are tagged'); return; }
+    this.targets.placeDevice(d, pos, this.camera.position);
+    toast(`${d.name} tagged`);
   }
 
   update() {

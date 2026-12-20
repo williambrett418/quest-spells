@@ -8,7 +8,7 @@ import { Targets } from './targets.js';
 import { onSpellHit } from './spells.js';
 import { ORB } from './config.js';
 import { DesktopInput } from './desktop.js';
-import { setupVoiceMonkeyPanel } from './voice-monkey.js';
+import { setupDevicePanel } from './devices.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.setPixelRatio(window.devicePixelRatio);
@@ -43,7 +43,7 @@ wall.name = 'wall';
 desktopRoom.add(floor, wall, new THREE.GridHelper(20, 40, 0x444477, 0x2a2a44));
 scene.add(desktopRoom);
 
-setupVoiceMonkeyPanel();
+setupDevicePanel();
 
 const ui = {
   status: document.getElementById('status'),

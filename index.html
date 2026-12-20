@@ -17,7 +17,7 @@
 </head>
 <body>
   <div id="overlay">
-    <h1>Quest Spells <small class="build">v4</small></h1>
+    <h1>Quest Spells <small class="build">v5</small></h1>
     <p id="status">Checking for WebXR…</p>
     <button id="enter-ar" hidden>Enter mixed reality</button>
     <div id="help-xr">
@@ -27,7 +27,7 @@
         <li>Pinch or grab an orb with your other hand</li>
         <li>Hold it out towards a target until the target lights up, then throw</li>
         <li>Point and hold still for 1 s to place a target</li>
-        <li>Pinch on top of your Echo and hold for 1.5 s to tag it as Alexa</li>
+        <li>Pinch on top of a device (Echo, lamp) and hold for 1.5 s to tag it. Devices are tagged in the order of the Smart home list</li>
       </ul>
     </div>
     <div id="help-desktop">
@@ -36,31 +36,15 @@
         <li><kbd>Space</kbd> conjure orbs</li>
         <li>Drag an orb over a target (it lights up), then flick it</li>
         <li><kbd>Shift</kbd>+click to place a target</li>
-        <li><kbd>Alt</kbd>+click to place the Alexa marker</li>
+        <li><kbd>Alt</kbd>+click to tag the next smart device</li>
       </ul>
     </div>
     <details id="alexa-settings">
-      <summary>Alexa (Voice Monkey)</summary>
-      <p class="hint">Hitting the Alexa marker makes your Echo speak a spell line.
-        Get a token and device IDs from voicemonkey.io. They're saved only in this browser.</p>
-      <label>API token <input id="vm-token" type="password" autocomplete="off"></label>
-      <label>Speaker device ID <input id="vm-speaker" autocomplete="off"></label>
-      <label>Chime (optional) <input id="vm-chime" autocomplete="off" placeholder="soundbank://…"></label>
-      <details>
-        <summary>Routine trigger per colour (optional)</summary>
-        <div class="triggers">
-          <label>red <input id="vm-trigger-red" autocomplete="off" placeholder="trigger device ID"></label>
-          <label>blue <input id="vm-trigger-blue" autocomplete="off" placeholder="trigger device ID"></label>
-          <label>green <input id="vm-trigger-green" autocomplete="off" placeholder="trigger device ID"></label>
-          <label>purple <input id="vm-trigger-purple" autocomplete="off" placeholder="trigger device ID"></label>
-          <label>gold <input id="vm-trigger-gold" autocomplete="off" placeholder="trigger device ID"></label>
-        </div>
-      </details>
-      <div class="row">
-        <button id="vm-save" type="button">Save</button>
-        <button id="vm-test" type="button">Test announcement</button>
-      </div>
-      <p id="vm-status" class="hint"></p>
+      <summary>Smart home (Voice Monkey)</summary>
+      <p class="hint">Tag devices in the room, then hit them with spells. An Alexa speaker speaks a spell line.
+        Any device can run an Alexa routine per colour, for example to set a bulb red. Get the IDs from voicemonkey.io.
+        Settings are saved only in this browser.</p>
+      <div id="device-settings"></div>
     </details>
   </div>
   <div id="toast"></div>
