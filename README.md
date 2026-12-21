@@ -119,3 +119,5 @@ look-and-reach target selection are adapted from ideas in
 
 - Plain targets sit at a fixed 2.5 m along your finger rather than snapping to real walls. Unlike devices, they aren't saved between sessions.
 - Floor bounces assume `y = 0` is the floor (`local-floor`). There's no collision with walls or furniture.
+- Every target is pinned to the room with a WebXR anchor, so redrawing the boundary or recentring doesn't move it. Plain targets are pinned for the session only, because Quest allows a site just 8 saved anchors and those are kept for devices.
+- A web page can't turn the Quest boundary off. A **roomscale** boundary (drawn around the room) is remembered between sessions, whereas a stationary one is recreated each time and asks again.

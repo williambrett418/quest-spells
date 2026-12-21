@@ -28,10 +28,12 @@ export class Anchors {
   }
 
   // Anchor something at a pose. onPose(position, orientation) is called whenever
-  // the headset reports where the anchor is. Replaces any earlier anchor for id.
-  place(id, position, quaternion, onPose) {
+  // the headset reports where the anchor is, so it stays fixed to the real room
+  // even if the boundary is redrawn or the view recentred. Replaces any earlier
+  // anchor for id. persist: also keep it for next session (Quest allows only 8).
+  place(id, position, quaternion, onPose, { persist = true } = {}) {
     this.forget(id);
-    this.pending.push({ id, position: position.clone(), quaternion: quaternion.clone(), onPose });
+    this.pending.push({ id, position: position.clone(), quaternion: quaternion.clone(), onPose, persist });
   }
 
   forget(id) {
@@ -89,12 +91,12 @@ export class Anchors {
     }
   }
 
-  async create(frame, ref, { id, position: p, quaternion: q, onPose }) {
+  async create(frame, ref, { id, position: p, quaternion: q, onPose, persist }) {
     try {
       const pose = new XRRigidTransform({ x: p.x, y: p.y, z: p.z }, { x: q.x, y: q.y, z: q.z, w: q.w });
       const anchor = await frame.createAnchor(pose, ref);
       this.live.set(id, { anchor, onPose });
-      if (anchor.requestPersistentHandle) {
+      if (persist && anchor.requestPersistentHandle) {
         this.saved[id] = await anchor.requestPersistentHandle();
         this.save();
       }

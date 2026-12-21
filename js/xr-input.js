@@ -143,11 +143,13 @@ export class XRInput {
     aim.done = true;
     targets.hideReticle();
     if (victim) {
-      if (victim.device) this.anchors?.forget(victim.id); // so it doesn't come back next session
+      this.anchors?.forget(victim.id); // devices: so it doesn't come back next session
       targets.dissolve(victim);
       toast(victim.device ? `${getDevice(victim.id)?.name ?? 'Device'} untagged` : 'Target removed');
     } else {
-      targets.add(aim.anchor.clone(), head);
+      const t = targets.add(aim.anchor.clone(), head);
+      // Pin it to the room, so redrawing the boundary or recentring doesn't move it
+      this.anchors?.place(t.id, t.object.position, t.object.quaternion, followPose(t), { persist: false });
     }
   }
 

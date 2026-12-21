@@ -72,6 +72,16 @@ setupXR(renderer, {
         followPose(target)(p, q);
       };
     });
+    // If the headset recentres (e.g. a new boundary) before a target's anchor
+    // exists, shift that target by the same amount so it keeps its real spot.
+    renderer.xr.getReferenceSpace()?.addEventListener('reset', (e) => {
+      if (!e.transform) return;
+      const m = new THREE.Matrix4().fromArray(e.transform.inverse.matrix);
+      for (const t of targets.list) {
+        if (anchors.live.has(t.id)) continue;
+        t.object.applyMatrix4(m);
+      }
+    });
     const layer = session.renderState.baseLayer;
     particles.setViewportHalfHeight(layer ? layer.framebufferHeight / 2 : 900);
   },
@@ -174,6 +184,7 @@ renderer.setAnimationLoop(() => {
   });
   g('hud', () => hud.update(dt, {
     camera, session: renderer.xr.getSession(), hands, caster: xrInput.caster, holder: xrInput.holder,
+    pinned: anchors.live.size, targetCount: targets.list.length,
   }));
   renderer.render(scene, camera);
 });

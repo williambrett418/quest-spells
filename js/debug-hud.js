@@ -47,7 +47,7 @@ export class DebugHud {
     try { fn(); } catch (err) { this.error(`${name}: ${err.message}`); }
   }
 
-  update(dt, { camera, session, hands, caster, holder }) {
+  update(dt, { camera, session, hands, caster, holder, pinned = 0, targetCount = 0 }) {
     this.mesh.visible = !!session;
     if (!session) { this.placed = false; return; }
 
@@ -77,6 +77,7 @@ export class DebugHud {
     const lines = [
       [`Inputs: ${handCount} hand(s), ${padCount} controller(s)`, handCount ? '#7f7' : '#f77'],
       [`Hand tracking granted: ${handFeat}   anchors: ${anchorFeat}`, handFeat === 'NO' ? '#f77' : '#ccc'],
+      [`Targets pinned to room: ${pinned} of ${targetCount}`, pinned < targetCount ? '#fd6' : '#ccc'],
     ];
     for (const h of hands.list) {
       const name = h.handedness || '?';
