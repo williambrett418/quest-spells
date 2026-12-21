@@ -127,7 +127,15 @@ function cardHTML(d, i) {
     </fieldset>`;
 }
 
-let showToken = false; // the token is hidden unless you press Show
+let showToken = false; // the token is hidden unless you click the eye
+
+// Open eye while the token is hidden (click to show); crossed-out eye while it's shown.
+function eyeIcon(shown) {
+  const eye = '<path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/>';
+  const slash = shown ? '<line x1="3" y1="3" x2="21" y2="21"/>' : '';
+  return `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
+    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${eye}${slash}</svg>`;
+}
 
 export function setupDevicePanel() {
   const root = document.getElementById('device-settings');
@@ -138,7 +146,8 @@ export function setupDevicePanel() {
       <label for="vm-token">Voice Monkey API token</label>
       <div class="token-row">
         <input id="vm-token" type="${showToken ? 'text' : 'password'}" autocomplete="off" spellcheck="false">
-        <button type="button" data-act="toggle-token" aria-pressed="${showToken}">${showToken ? 'Hide' : 'Show'}</button>
+        <button type="button" class="eye" data-act="toggle-token" aria-pressed="${showToken}"
+          aria-label="${showToken ? 'Hide token' : 'Show token'}" title="${showToken ? 'Hide token' : 'Show token'}">${eyeIcon(showToken)}</button>
       </div>
       ${settings.devices.map(cardHTML).join('')}
       <details>
@@ -185,14 +194,17 @@ export function setupDevicePanel() {
 
   root.addEventListener('click', (e) => {
     const act = e.target.dataset?.act;
-    if (!act) return;
-    if (act === 'toggle-token') {
+    const eye = e.target.closest?.('[data-act="toggle-token"]');
+    if (eye) {
       showToken = !showToken;
       root.querySelector('#vm-token').type = showToken ? 'text' : 'password';
-      e.target.textContent = showToken ? 'Hide' : 'Show';
-      e.target.setAttribute('aria-pressed', showToken);
+      eye.innerHTML = eyeIcon(showToken);
+      eye.setAttribute('aria-pressed', showToken);
+      eye.title = showToken ? 'Hide token' : 'Show token';
+      eye.setAttribute('aria-label', eye.title);
       return;
     }
+    if (!act) return;
     collect();
     const i = e.target.closest('fieldset')?.dataset.i;
     if (act === 'add-speaker' || act === 'add-light') {
