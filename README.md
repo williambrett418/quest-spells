@@ -60,7 +60,7 @@ Tag real devices in your room, then hit them with spells.
 2. On the page (on the Quest, before entering mixed reality), open **Smart home (Voice Monkey)**.
    Enter the token and set up your devices:
    - **Alexa speaker:** the Voice Monkey **Speaker** device ID for your Echo. When hit, it speaks a line for
-     that colour ("Fire spell! Ouch, that is hot.").
+     that colour ("Ouch, that is hot.").
    - **Light** (lamp, bulb…): one Voice Monkey **Routine Trigger** device ID per colour. In the Alexa app,
      make a routine for each that sets the bulb to that colour.
    - Speakers can have per-colour routines too. Each device has a **Test** button. Press **Save** when done.

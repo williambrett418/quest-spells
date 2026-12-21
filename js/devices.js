@@ -23,11 +23,11 @@ export const DEFAULT_SOUNDS = {
 };
 
 const SPEECH = {
-  red: 'Fire spell! Ouch, that is hot.',
-  blue: 'Frost spell! Brr. I am frozen solid.',
-  green: 'Nature spell! I feel strangely leafy.',
-  purple: 'Arcane spell! Something mysterious is happening.',
-  gold: 'Lightning spell! I am fully charged.',
+  red: 'Ouch, that is hot.',
+  blue: 'Brr. I am frozen solid.',
+  green: 'I feel strangely leafy.',
+  purple: 'Something mysterious is happening.',
+  gold: 'I am fully charged.',
 };
 
 function load() {
@@ -79,7 +79,7 @@ export function deviceSpell(id, colour) {
 
   let sent = false;
   if (d.kind === 'speaker' && d.speaker) {
-    announce(settings.token, d.speaker, SPEECH[colour] || `${colour} spell!`, spellSound(colour));
+    announce(settings.token, d.speaker, SPEECH[colour] || 'Ouch!', spellSound(colour));
     sent = true;
   }
   const t = d.triggers?.[colour];
