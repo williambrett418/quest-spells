@@ -1,6 +1,7 @@
 // Mouse and keyboard fallback for testing in a normal browser.
 //   Space: conjure   drag orb + release: throw
-//   Shift+click: place a target   Alt+click: tag the next smart device   right-drag: look around
+//   Shift+click: place a target   Alt+click: tag the next smart device   Ctrl+click: remove a target
+//   right-drag: look around
 import * as THREE from 'three';
 import { ORB } from './config.js';
 import { getDevice, nextDeviceToTag } from './devices.js';
@@ -51,6 +52,7 @@ export class DesktopInput {
     if (e.button !== 0) return;
     this.setRay(e);
 
+    if (e.ctrlKey) { this.removeTarget(); return; }
     if (e.shiftKey || e.altKey) { this.placeTarget(e.altKey); return; }
 
     const ray = this.raycaster.ray;
@@ -106,6 +108,13 @@ export class DesktopInput {
       v.subVectors(sel.object.position, this.book.held.position).setY(0).normalize().multiplyScalar(3);
     }
     this.book.release(v);
+  }
+
+  removeTarget() {
+    const t = this.targets.pointedAt(this.raycaster.ray.origin, this.raycaster.ray.direction, 0);
+    if (!t) return;
+    this.targets.dissolve(t);
+    toast(t.device ? `${getDevice(t.id)?.name ?? 'Device'} untagged` : 'Target removed');
   }
 
   placeTarget(device = false) {

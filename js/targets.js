@@ -146,6 +146,33 @@ export class Targets {
     return this.list.find((t) => t.device && t.object.position.distanceTo(point) < within) || null;
   }
 
+  // The target a pointing ray passes closest to (within reach of its rim), or null.
+  pointedAt(origin, dir, slack = 0.12) {
+    let best = null;
+    let bestDist = Infinity;
+    for (const t of this.list) {
+      const toT = _v.subVectors(t.object.position, origin);
+      const along = toT.dot(dir);
+      if (along < 0.1) continue; // behind the hand
+      const off = toT.addScaledVector(dir, -along).length() - along * 0.04; // a little wider when far away
+      if (off < t.radius + slack && off < bestDist) { best = t; bestDist = off; }
+    }
+    return best;
+  }
+
+  // Remove a target with a little puff of grey sparks.
+  dissolve(target) {
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2;
+      _p.set(Math.cos(a) * 0.17, Math.sin(a) * 0.17, 0);
+      target.object.localToWorld(_p);
+      _v.subVectors(_p, target.object.position).normalize().multiplyScalar(0.3 + Math.random() * 0.5);
+      _v.y += 0.3;
+      this.particles.emit(_p, _v, 0xcccccc, 0.5 + Math.random() * 0.4, 0.015, -0.5, 0x333333);
+    }
+    this.remove(target.id);
+  }
+
   remove(id) {
     const t = this.list.find((x) => x.id === id);
     if (!t) return;
@@ -190,8 +217,10 @@ export class Targets {
     }
   }
 
-  showReticle(position, lookAt, progress, scale = 1) {
+  // hex tints the reticle: white to place, red to remove.
+  showReticle(position, lookAt, progress, scale = 1, hex = 0xffffff) {
     this.reticle.visible = true;
+    for (const m of this.reticle.children) m.material.color.setHex(hex);
     this.reticle.scale.setScalar(scale);
     this.reticle.position.copy(position);
     this.reticle.lookAt(lookAt);

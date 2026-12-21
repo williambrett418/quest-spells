@@ -18,6 +18,7 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 | Hold the orb out towards a target and look at it | That target lights up in the orb's colour, and a glowing arc links the orb to it |
 | Throw and open your hand | A throw roughly towards the selected target homes in on it. With nothing selected, a throw within 35° of a target still homes in. Other throws fly with gravity and bounces. A slow release just drops it |
 | Point (index out, others curled) and hold ~1 s | Places a numbered target 2.5 m along your finger |
+| Point at an existing target and hold ~1 s | Removes it (the circle turns red). Works on tagged devices too, which also forgets their saved position |
 | Pinch on top of a device, hold ~1.5 s | Tags the next smart device (Echo, lamp…) as a target: a named rune circle framing it |
 | Orb hits a target | Burst in the orb's colour, and `onSpellHit(targetId, colour)` fires |
 | Orb hits a device | Shockwave rings and a sparkle column. The Echo speaks a spell line, or the light changes colour (see below) |
@@ -43,7 +44,7 @@ On an Alexa speaker, the sound plays first, then the spell line. Change the soun
 
 Open the same URL in any browser.
 <kbd>Space</kbd> conjures orbs. Drag an orb over a target to select it, then flick to throw.
-<kbd>Shift</kbd>+click places a target, <kbd>Alt</kbd>+click tags the next smart device, and right-drag looks around.
+<kbd>Shift</kbd>+click places a target, <kbd>Alt</kbd>+click tags the next smart device, <kbd>Ctrl</kbd>+click removes a target, and right-drag looks around.
 `window.questSpells` exposes the scene, the spellbook and the targets in the console.
 
 Run it locally with any static server (WebXR needs HTTPS or localhost):

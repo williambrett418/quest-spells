@@ -22,7 +22,7 @@ export class XRInput {
     this.book = book;
     this.targets = targets;
     this.camera = camera;
-    this.aim = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false };
+    this.aim = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false, victim: null };
     this.tag = { hand: null, anchor: new THREE.Vector3(), timer: 0, done: false };
     this.caster = null;
     this.holder = null;
@@ -107,7 +107,8 @@ export class XRInput {
     }
   }
 
-  // Point with one hand and hold still to place a target along the ray.
+  // Point with one hand and hold still: at empty space to place a target along
+  // the ray, or at an existing target (red reticle) to remove it.
   updatePointing(dt) {
     const { aim, targets } = this;
     const head = this.camera.getWorldPosition(new THREE.Vector3());
@@ -116,13 +117,18 @@ export class XRInput {
     if (!hand) {
       aim.hand = null;
       aim.done = false;
+      aim.victim = null;
       targets.hideReticle();
       return;
     }
 
-    const spot = hand.pointOrigin.clone().addScaledVector(hand.pointDir, GESTURE.targetDistance);
-    if (aim.hand !== hand || spot.distanceTo(aim.anchor) > GESTURE.pointWobble) {
+    const victim = aim.done ? aim.victim : targets.pointedAt(hand.pointOrigin, hand.pointDir);
+    const spot = victim
+      ? victim.object.position
+      : hand.pointOrigin.clone().addScaledVector(hand.pointDir, GESTURE.targetDistance);
+    if (aim.hand !== hand || victim !== aim.victim || (!victim && spot.distanceTo(aim.anchor) > GESTURE.pointWobble)) {
       aim.hand = hand;
+      aim.victim = victim;
       aim.anchor.copy(spot);
       aim.timer = 0;
     }
@@ -130,11 +136,18 @@ export class XRInput {
 
     aim.timer += dt;
     const progress = Math.min(1, aim.timer / GESTURE.pointHold);
-    targets.showReticle(aim.anchor, head, progress);
-    if (progress >= 1) {
+    if (victim) targets.showReticle(victim.object.position, head, progress, 1.3, 0xff4444);
+    else targets.showReticle(aim.anchor, head, progress);
+    if (progress < 1) return;
+
+    aim.done = true;
+    targets.hideReticle();
+    if (victim) {
+      if (victim.device) this.anchors?.forget(victim.id); // so it doesn't come back next session
+      targets.dissolve(victim);
+      toast(victim.device ? `${getDevice(victim.id)?.name ?? 'Device'} untagged` : 'Target removed');
+    } else {
       targets.add(aim.anchor.clone(), head);
-      aim.done = true;
-      targets.hideReticle();
     }
   }
 
