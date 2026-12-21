@@ -9,6 +9,8 @@ import { XRInput, followPose } from './xr-input.js';
 import { Anchors } from './anchors.js';
 import { AimArc } from './aim-arc.js';
 import { HandMask } from './hand-mask.js';
+import { HandGlow } from './hand-glow.js';
+import { DebugHud } from './debug-hud.js';
 import { Targets } from './targets.js';
 import { onSpellHit } from './spells.js';
 import { ORB } from './config.js';
@@ -105,6 +107,8 @@ book.targets = targets;
 const anchors = new Anchors(renderer);
 const aimArc = new AimArc(scene);
 const handMask = new HandMask(scene, hands);
+const handGlow = new HandGlow(scene, hands);
+const hud = new DebugHud(scene);
 const xrInput = new XRInput(hands, book, targets, camera, anchors);
 
 const desktopInput = new DesktopInput(
@@ -147,21 +151,29 @@ const clock = new THREE.Clock();
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.05);
   const time = clock.elapsedTime;
+  // Each step is guarded: an error shows on the in-headset panel instead of freezing everything.
+  const g = (name, fn) => hud.guard(name, fn);
   if (renderer.xr.isPresenting) {
-    hands.update(dt, time);
-    anchors.update();
-    xrInput.update(dt);
-    handMask.update();
+    g('hands', () => hands.update(dt, time));
+    g('anchors', () => anchors.update());
+    g('input', () => xrInput.update(dt));
+    g('mask', () => handMask.update());
+    g('glow', () => handGlow.update());
   } else {
-    desktopInput.update();
+    g('desktop', () => desktopInput.update());
   }
-  book.update(dt);
-  updateTargetHighlight();
-  aimArc.update(dt, book.selected && book.held?.position, book.selected?.object.position, book.held?.hex);
-  targets.update(dt);
-  particles.update(dt);
-  fx.update(dt);
-  if (!book.held) audio.stopHold(); // e.g. the held orb faded away
-  audio.update(dt, camera);
+  g('orbs', () => book.update(dt));
+  g('highlight', () => updateTargetHighlight());
+  g('arc', () => aimArc.update(dt, book.selected && book.held?.position, book.selected?.object.position, book.held?.hex));
+  g('targets', () => targets.update(dt));
+  g('particles', () => particles.update(dt));
+  g('fx', () => fx.update(dt));
+  g('audio', () => {
+    if (!book.held) audio.stopHold(); // e.g. the held orb faded away
+    audio.update(dt, camera);
+  });
+  g('hud', () => hud.update(dt, {
+    camera, session: renderer.xr.getSession(), hands, caster: xrInput.caster, holder: xrInput.holder,
+  }));
   renderer.render(scene, camera);
 });
