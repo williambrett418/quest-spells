@@ -5,6 +5,8 @@ import { Spellbook } from './orbs.js';
 import { Particles } from './particles.js';
 import { XRInput, followPose } from './xr-input.js';
 import { Anchors } from './anchors.js';
+import { AimArc } from './aim-arc.js';
+import { HandMask } from './hand-mask.js';
 import { Targets } from './targets.js';
 import { onSpellHit } from './spells.js';
 import { ORB } from './config.js';
@@ -97,6 +99,8 @@ const targets = new Targets(scene, particles);
 book.viewer = camera;
 book.targets = targets;
 const anchors = new Anchors(renderer);
+const aimArc = new AimArc(scene);
+const handMask = new HandMask(scene, hands);
 const xrInput = new XRInput(hands, book, targets, camera, anchors);
 
 const desktopInput = new DesktopInput(
@@ -132,11 +136,13 @@ renderer.setAnimationLoop(() => {
     hands.update(dt, time);
     anchors.update();
     xrInput.update(dt);
+    handMask.update();
   } else {
     desktopInput.update();
   }
   book.update(dt);
   updateTargetHighlight();
+  aimArc.update(dt, book.selected && book.held?.position, book.selected?.object.position, book.held?.hex);
   targets.update(dt);
   particles.update(dt);
   renderer.render(scene, camera);

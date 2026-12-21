@@ -18,7 +18,7 @@ function makeGlowTexture() {
   return new THREE.CanvasTexture(c);
 }
 
-const glowTexture = makeGlowTexture();
+export const glowTexture = makeGlowTexture();
 const coreGeometry = new THREE.SphereGeometry(ORB.radius * 0.45, 16, 12);
 const shellGeometry = new THREE.SphereGeometry(ORB.radius, 32, 24);
 

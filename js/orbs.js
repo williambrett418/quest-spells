@@ -39,13 +39,47 @@ export class Spellbook {
     this.onMove = null; // (orb, from, to) => true if the orb hit something
     this.aimOrigin = new THREE.Vector3(); // aim ray, set by the input each frame
     this.aimDir = new THREE.Vector3();
+    this.gazeDir = new THREE.Vector3(); // where you're looking
     this.selected = null; // target the held orb is aimed at
+    this.lostAimAt = -1; // when the selected target last fell out of aim
   }
 
-  // Aim ray from the eye through the held orb (XR) or through the mouse (desktop).
-  setAim(origin, dir) {
+  // Aim ray from the eye through the held orb (XR) or through the mouse (desktop),
+  // plus where you're looking (defaults to the aim ray).
+  setAim(origin, dir, gaze = dir) {
     this.aimOrigin.copy(origin);
     this.aimDir.copy(dir).normalize();
+    this.gazeDir.copy(gaze).normalize();
+  }
+
+  // Selection blends reaching towards a target with looking at it, and is
+  // sticky: the current target gets a looser threshold, a small bonus, and a
+  // short grace period, so it doesn't flicker as your hand wobbles.
+  // (Scoring approach adapted from Lumos AR, github.com/ardov/lumos-ar, MIT.)
+  selectTarget() {
+    if (!this.held || !this.targets || this.aimDir.lengthSq() === 0) return null;
+    const enter = Math.cos(THREE.MathUtils.degToRad(AIM.selectDegrees));
+    const stay = Math.cos(THREE.MathUtils.degToRad(AIM.selectDegrees * AIM.stickyFactor));
+    let best = null;
+    let bestRank = -Infinity;
+    for (const t of this.targets.list) {
+      const to = _w.subVectors(t.object.position, this.aimOrigin).normalize();
+      const reach = this.aimDir.dot(to);
+      const look = this.gazeDir.dot(to);
+      if (look < AIM.minLook) continue; // must be roughly in view
+      const score = reach * AIM.reachWeight + look * (1 - AIM.reachWeight);
+      const sticky = t === this.selected;
+      if (score < (sticky ? stay : enter)) continue;
+      const rank = score + (sticky ? 0.03 : 0);
+      if (rank > bestRank) { best = t; bestRank = rank; }
+    }
+    if (best) { this.lostAimAt = -1; return best; }
+    // Grace period: keep the old target briefly if aim just slipped
+    if (this.selected) {
+      if (this.lostAimAt < 0) this.lostAimAt = this.time;
+      if (this.time - this.lostAimAt < AIM.graceSeconds) return this.selected;
+    }
+    return null;
   }
 
   get hovering() { return this.orbs.filter((o) => o.state === 'hover'); }
@@ -168,9 +202,7 @@ export class Spellbook {
 
   update(dt) {
     this.time += dt;
-    this.selected = this.held && this.aimDir.lengthSq() > 0
-      ? this.pickTarget(this.aimOrigin, this.aimDir, AIM.selectDegrees, false)
-      : null;
+    this.selected = this.selectTarget();
     this.layoutHover(dt);
     for (const o of this.orbs) {
       if (o.state === 'flying') this.fly(o, dt);

@@ -15,7 +15,7 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 | Palm up (hold briefly) | 5 spell orbs (red, blue, green, purple, gold) appear in an arc above your palm and follow it |
 | Turn that palm down | The orbs go away |
 | Pinch or make a fist near an orb with the other hand | Grabs it. The others vanish |
-| Hold the orb out towards a target | That target lights up in the orb's colour (spinning runes, swirling sparkles) to show it's selected |
+| Hold the orb out towards a target and look at it | That target lights up in the orb's colour, and a glowing arc links the orb to it |
 | Throw and open your hand | A throw roughly towards the selected target homes in on it. With nothing selected, a throw within 35° of a target still homes in. Other throws fly with gravity and bounces. A slow release just drops it |
 | Point (index out, others curled) and hold ~1 s | Places a numbered target 2.5 m along your finger |
 | Pinch on top of a device, hold ~1.5 s | Tags the next smart device (Echo, lamp…) as a target: a named rune circle framing it |
@@ -79,12 +79,20 @@ how a Sky box could be wired in later (through a local bridge). Don't commit API
 | `js/orb-visual.js` | Spell-orb look: energy shell shader, core and halos |
 | `js/particles.js` | Pooled particles for trails and bursts |
 | `js/anchors.js` | Persistent spatial anchors, so tagged devices are remembered between sessions |
+| `js/aim-arc.js` | Glowing arc from the held orb to the selected target |
+| `js/hand-mask.js` | Depth-only hand shapes so effects hide behind your real hands |
 | `js/targets.js` | Targets (rune circle, sparkles, selected glow), hit testing, placement reticle |
 | `js/spells.js` | `onSpellHit` hook |
 | `js/devices.js` | Smart devices (speakers, lights), what a hit does, and the settings panel |
 | `js/voice-monkey.js` | Voice Monkey API calls (announce, trigger) |
 | `js/device-effect.js` | Shockwave and sparkle-column hit effect for device targets |
 | `js/config.js` | Colours, gesture thresholds, aim assist and physics tunables |
+
+## Credits
+
+The aim arc, the hand mask (effects hide behind your real hands) and the sticky
+look-and-reach target selection are adapted from ideas in
+[Lumos AR](https://github.com/ardov/lumos-ar) by ardov (MIT License).
 
 ## Known limits
 

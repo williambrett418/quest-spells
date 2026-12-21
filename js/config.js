@@ -18,7 +18,11 @@ export const ORB = {
 };
 
 export const AIM = {
-  selectDegrees: 18, // hold the orb out within this angle of a target to select it
+  selectDegrees: 18, // hold the orb out (and look) within this angle of a target to select it
+  stickyFactor: 1.6, // a selected target stays selected out to selectDegrees × this
+  graceSeconds: 0.2, // …and for this long after aim slips off it
+  reachWeight: 0.65, // selection blend: reaching towards it vs looking at it
+  minLook: 0.45, // targets must be roughly in view (cosine of the angle from your gaze)
   releaseDegrees: 75, // a selected target is hit by any throw within this angle of it
   coneDegrees: 35, // with nothing selected, throws this close (left/right) to a target lock on
   minSpeed: 4, // homing orbs fly at least this fast

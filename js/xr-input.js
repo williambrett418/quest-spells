@@ -145,7 +145,8 @@ export class XRInput {
       book.hold(holder.grabPoint);
       // Hold your hand out towards a target to select it: the ray runs from your eyes through the orb.
       const head = this.camera.getWorldPosition(new THREE.Vector3());
-      book.setAim(head, holder.grabPoint.clone().sub(head));
+      const gaze = this.camera.getWorldDirection(new THREE.Vector3());
+      book.setAim(head, holder.grabPoint.clone().sub(head), gaze);
     }
     if (holder.grabEnded || !holder.tracked) {
       book.release(holder.velocity);
