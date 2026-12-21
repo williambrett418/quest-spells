@@ -127,13 +127,19 @@ function cardHTML(d, i) {
     </fieldset>`;
 }
 
+let showToken = false; // the token is hidden unless you press Show
+
 export function setupDevicePanel() {
   const root = document.getElementById('device-settings');
   const status = () => root.querySelector('#vm-status');
 
   function render(message = '') {
     root.innerHTML = `
-      <label>Voice Monkey API token <input id="vm-token" type="password" autocomplete="off"></label>
+      <label for="vm-token">Voice Monkey API token</label>
+      <div class="token-row">
+        <input id="vm-token" type="${showToken ? 'text' : 'password'}" autocomplete="off" spellcheck="false">
+        <button type="button" data-act="toggle-token" aria-pressed="${showToken}">${showToken ? 'Hide' : 'Show'}</button>
+      </div>
       ${settings.devices.map(cardHTML).join('')}
       <details>
         <summary>Spell sounds (played on your Echo before the words)</summary>
@@ -180,6 +186,13 @@ export function setupDevicePanel() {
   root.addEventListener('click', (e) => {
     const act = e.target.dataset?.act;
     if (!act) return;
+    if (act === 'toggle-token') {
+      showToken = !showToken;
+      root.querySelector('#vm-token').type = showToken ? 'text' : 'password';
+      e.target.textContent = showToken ? 'Hide' : 'Show';
+      e.target.setAttribute('aria-pressed', showToken);
+      return;
+    }
     collect();
     const i = e.target.closest('fieldset')?.dataset.i;
     if (act === 'add-speaker' || act === 'add-light') {
