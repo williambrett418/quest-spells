@@ -4,6 +4,7 @@ import { Hands } from './hands.js';
 import { Spellbook } from './orbs.js';
 import { Particles } from './particles.js';
 import { FX } from './fx.js';
+import { SpellAudio } from './audio.js';
 import { XRInput, followPose } from './xr-input.js';
 import { Anchors } from './anchors.js';
 import { AimArc } from './aim-arc.js';
@@ -96,6 +97,7 @@ const hands = new Hands(renderer, scene);
 const particles = new Particles(scene);
 setDesktopPointScale();
 const fx = new FX(scene);
+const audio = new SpellAudio();
 const book = new Spellbook(scene, particles, fx);
 const targets = new Targets(scene, particles);
 book.viewer = camera;
@@ -108,6 +110,17 @@ const xrInput = new XRInput(hands, book, targets, camera, anchors);
 const desktopInput = new DesktopInput(
   renderer.domElement, camera, book, targets, [floor, wall], () => renderer.xr.isPresenting,
 );
+
+// Spell sounds in the headset: pickup plus a loop while held, launch, impact.
+book.onGrab = (orb) => {
+  audio.play(orb.colour.name, 'pickup', orb.position);
+  audio.startHold(orb.colour.name, () => orb.position);
+};
+book.onLaunch = (orb, thrown) => {
+  audio.stopHold();
+  if (thrown) audio.play(orb.colour.name, 'launch', orb.position);
+};
+book.onImpact = (orb) => audio.play(orb.colour.name, 'impact', orb.position);
 
 // Orb-target collisions: burst in the orb's colour and call the spell hook.
 book.onMove = (orb, from, to) => {
@@ -148,5 +161,7 @@ renderer.setAnimationLoop(() => {
   targets.update(dt);
   particles.update(dt);
   fx.update(dt);
+  if (!book.held) audio.stopHold(); // e.g. the held orb faded away
+  audio.update(dt, camera);
   renderer.render(scene, camera);
 });

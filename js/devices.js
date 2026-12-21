@@ -18,7 +18,7 @@ export const DEFAULT_SOUNDS = {
   red: 'soundbank://soundlibrary/transportation/amzn_sfx_airplane_takeoff_whoosh_01', // fireball whoosh
   blue: 'soundbank://soundlibrary/doors/doors_glass/glass_02', // ice crack
   green: 'soundbank://soundlibrary/animals/amzn_sfx_bird_forest_short_01', // forest birdsong
-  purple: 'soundbank://soundlibrary/scifi/amzn_sfx_scifi_shields_up_01', // magical shimmer
+  purple: 'soundbank://soundlibrary/alarms/chimes_and_bells/chimes_bells_04', // magical chimes
   gold: 'soundbank://soundlibrary/nature/amzn_sfx_thunder_rumble_02', // thunder
 };
 

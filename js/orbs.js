@@ -40,6 +40,9 @@ export class Spellbook {
     this.viewer = null; // camera, used to turn the orb arc towards you
     this.targets = null; // Targets, used by aim assist
     this.onMove = null; // (orb, from, to) => true if the orb hit something
+    this.onGrab = null; // (orb) when an orb is picked up
+    this.onLaunch = null; // (orb, thrown) when it leaves your hand; thrown = fast release
+    this.onImpact = null; // (orb) when it explodes on a target
     this.aimOrigin = new THREE.Vector3(); // aim ray, set by the input each frame
     this.aimDir = new THREE.Vector3();
     this.gazeDir = new THREE.Vector3(); // where you're looking
@@ -120,6 +123,7 @@ export class Spellbook {
     best.state = 'held';
     best.object.scale.setScalar(1);
     this.held = best;
+    this.onGrab?.(best);
     return best;
   }
 
@@ -137,6 +141,7 @@ export class Spellbook {
     o.velocity.copy(velocity).multiplyScalar(fast ? PHYSICS.throwBoost : 1);
     o.homing = fast ? this.homingTarget(o) : null;
     o.state = 'flying';
+    this.onLaunch?.(o, fast);
     o.age = 0;
   }
 
@@ -256,6 +261,7 @@ export class Spellbook {
 
   // Remove an orb with its element's impact effect.
   explode(o) {
+    this.onImpact?.(o);
     o.element.burst(o.position.clone());
     o.state = 'dead';
   }

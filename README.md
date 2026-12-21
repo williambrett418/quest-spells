@@ -29,8 +29,12 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 | Red | Fire | Flames and embers | Fire streak | Rising fireball | Whoosh |
 | Blue | Frost | Orbiting ice crystals, sinking mist | Snow and ice shards | Shattering shards | Glass crack |
 | Green | Nature | Fluttering leaves, pollen | Trail of leaves | Leaves scatter and drift down | Birdsong |
-| Purple | Arcane | Spinning rune rings, twinkling stars | Lingering starlight | Expanding rune ring | Magical shimmer |
+| Purple | Arcane | Spinning rune rings, twinkling stars | Lingering starlight | Expanding rune ring | Chimes |
 | Gold | Lightning | Crackling electric arcs, sparks | Bolts and sparks | Forking lightning strike | Thunder |
+
+In the headset, each spell has its own sounds, coming from the orb: a pickup sound and a quiet loop while you hold it
+(crackling fire, icy hiss, rustling leaves, magical hum, electric buzz), a launch sound, and an impact sound.
+These are generated in the browser with Web Audio ([`js/audio.js`](js/audio.js)).
 
 On an Alexa speaker, the sound plays first, then the spell line. Change the sounds under
 **Smart home → Spell sounds** (any Alexa sound library ID, or `none`).
@@ -90,6 +94,7 @@ how a Sky box could be wired in later (through a local bridge). Don't commit API
 | `js/desktop.js` | Mouse and keyboard → the same spell actions |
 | `js/orbs.js` | Spellbook: conjure, grab, throw, aim assist, physics |
 | `js/elements.js` | Per-colour elemental effects: fire, frost, nature, arcane, lightning |
+| `js/audio.js` | Synthesised spatial spell sounds in the headset |
 | `js/fx.js` | Tumbling shards, falling leaves and short-lived effect objects |
 | `js/orb-visual.js` | Spell-orb look: energy shell shader, core and halos |
 | `js/particles.js` | Pooled particles for trails and bursts |
