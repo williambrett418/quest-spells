@@ -30,9 +30,48 @@ const SPEECH = {
   gold: 'I am fully charged.',
 };
 
+// Setup link: the whole Smart home setup packed into the page address after
+// "#setup=". Bookmark it, and opening the bookmark restores everything even if
+// browser data was cleared. The part after # never leaves the headset (it isn't
+// sent to GitHub), but anyone given the link could use your Voice Monkey token.
+const LINK_KEY = '#setup=';
+
+function toBase64Url(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = '';
+  for (const b of bytes) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(code) {
+  const bin = atob(code.replace(/-/g, '+').replace(/_/g, '/'));
+  return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
+}
+
+function setupLink() {
+  const { token, devices, sounds } = settings;
+  return `${location.origin}${location.pathname}${LINK_KEY}${toBase64Url(JSON.stringify({ token, devices, sounds }))}`;
+}
+
+// Settings from a setup link in the address bar, or null.
+function fromLink() {
+  if (!location.hash.startsWith(LINK_KEY)) return null;
+  try {
+    const s = JSON.parse(fromBase64Url(location.hash.slice(LINK_KEY.length)));
+    return s && typeof s === 'object' ? normalise(s) : null;
+  } catch {
+    console.warn('[devices] setup link is damaged');
+    return null;
+  }
+}
+
 function load() {
   let s = {};
   try { s = JSON.parse(localStorage.getItem(STORE)) || {}; } catch { /* storage blocked */ }
+  return normalise(s);
+}
+
+function normalise(s) {
   if (!Array.isArray(s.devices)) {
     // Older format (v4): one Alexa speaker with its fields at the top level
     s.devices = [{
@@ -44,6 +83,9 @@ function load() {
 }
 
 let settings = load();
+const linked = fromLink();
+const restoredFromLink = !!linked && JSON.stringify(linked) !== JSON.stringify(settings);
+if (linked) settings = linked;
 
 function save() {
   try {
@@ -161,6 +203,13 @@ export function setupDevicePanel() {
         <button type="button" data-act="add-light">+ Light</button>
       </div>
       <div class="row"><button type="button" data-act="save">Save</button></div>
+      <details class="backup">
+        <summary>Backup: setup link</summary>
+        <p class="hint">Saves your token and devices into a link. Press the button, then bookmark the page (☆).
+          Opening that bookmark later restores everything, even after clearing browser data.
+          Keep the link private: anyone with it can use your Voice Monkey token.</p>
+        <div class="row"><button type="button" data-act="make-link">Make setup link</button></div>
+      </details>
       <p id="vm-status" class="hint"></p>`;
     // Fill values via .value, so nothing typed is ever parsed as HTML
     root.querySelector('#vm-token').value = settings.token;
@@ -224,6 +273,13 @@ export function setupDevicePanel() {
       render(save() ? 'Saved in this browser.' : 'Could not save (storage blocked).');
       return;
     }
+    if (act === 'make-link') {
+      save();
+      // Put it in the address bar, so bookmarking the page bookmarks the setup
+      history.replaceState(null, '', setupLink());
+      status().textContent = 'Done. Now bookmark this page (☆ in the address bar). Opening that bookmark restores these settings. Make a new link after any changes.';
+      return;
+    }
     if (act === 'test') testDevice(settings.devices[i]);
     if (act === 'test-sound') testSounds();
   });
@@ -252,5 +308,7 @@ export function setupDevicePanel() {
     toast('Test sent');
   }
 
-  render();
+  if (linked) save();
+  render(restoredFromLink ? 'Settings restored from your setup link.' : '');
+  if (restoredFromLink) toast('Smart home settings restored');
 }

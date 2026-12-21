@@ -52,6 +52,9 @@ scene.add(desktopRoom);
 
 setupDevicePanel();
 
+// Always fetch the newest app files, so a normal reload picks up updates (see sw.js).
+navigator.serviceWorker?.register('sw.js').catch((err) => console.warn('[sw]', err));
+
 const ui = {
   status: document.getElementById('status'),
   button: document.getElementById('enter-ar'),
