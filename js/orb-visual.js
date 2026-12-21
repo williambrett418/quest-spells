@@ -69,7 +69,10 @@ function haloSprite(hex, scale, opacity) {
 }
 
 export class OrbVisual {
-  constructor(hex) {
+  // style: { speed, flicker } shell swirl speed and brightness flicker (see elements.js)
+  constructor(hex, style = {}) {
+    this.speed = style.speed ?? 1;
+    this.flicker = style.flicker ?? 0;
     this.object = new THREE.Group();
     const white = new THREE.Color(0xffffff);
 
@@ -97,12 +100,12 @@ export class OrbVisual {
   // energy: 1 when hovering, brighter when held or flying
   update(dt, energy = 1) {
     const u = this.shell.material.uniforms;
-    u.uTime.value += dt;
+    u.uTime.value += dt * this.speed;
     const t = u.uTime.value;
     const pulse = 1 + Math.sin(t * 5 + this.phase) * 0.08 + Math.sin(t * 13 + this.phase) * 0.04;
     this.halo.scale.setScalar(this.halo.userData.base * pulse * energy);
     this.aura.scale.setScalar(this.aura.userData.base * (2 - pulse) * energy);
-    u.uPower.value = Math.min(1.4, energy);
+    u.uPower.value = Math.min(1.4, energy) * (1 - this.flicker * Math.random());
   }
 
   dispose() {

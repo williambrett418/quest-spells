@@ -52,7 +52,7 @@ function makeRuneTexture() {
   }
   return new THREE.CanvasTexture(c);
 }
-const runeTexture = makeRuneTexture();
+export const runeTexture = makeRuneTexture();
 
 function labelSprite(text) {
   const w = 64 * Math.max(1, Math.ceil(text.length / 2));

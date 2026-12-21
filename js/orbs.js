@@ -4,18 +4,20 @@
 import * as THREE from 'three';
 import { AIM, COLOURS, ORB, PHYSICS } from './config.js';
 import { OrbVisual } from './orb-visual.js';
+import { createElement, SHELL_STYLE } from './elements.js';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const _v = new THREE.Vector3();
 const _w = new THREE.Vector3();
 
 class Orb {
-  constructor(colour, slot) {
+  constructor(colour, slot, ctx) {
     this.colour = colour;
     this.hex = colour.hex;
     this.slot = slot;
-    this.visual = new OrbVisual(colour.hex);
+    this.visual = new OrbVisual(colour.hex, SHELL_STYLE[colour.name]);
     this.object = this.visual.object;
+    this.element = createElement(colour.name, this, ctx); // fire, frost, nature, arcane, lightning
     this.state = 'hover'; // hover | held | flying | fading | dead
     this.velocity = new THREE.Vector3();
     this.homing = null; // target the orb is locked on to
@@ -27,9 +29,10 @@ class Orb {
 }
 
 export class Spellbook {
-  constructor(scene, particles) {
+  constructor(scene, particles, fx) {
     this.scene = scene;
     this.particles = particles;
+    this.ctx = { particles, fx };
     this.orbs = [];
     this.anchor = new THREE.Vector3();
     this.held = null;
@@ -90,7 +93,7 @@ export class Spellbook {
     if (this.hasHover || this.held) return;
     this.anchor.copy(anchor);
     COLOURS.forEach((colour, i) => {
-      const orb = new Orb(colour, i);
+      const orb = new Orb(colour, i, this.ctx);
       orb.object.scale.setScalar(0.01);
       this.orbs.push(orb);
       this.scene.add(orb.object);
@@ -206,8 +209,9 @@ export class Spellbook {
     this.layoutHover(dt);
     for (const o of this.orbs) {
       if (o.state === 'flying') this.fly(o, dt);
-      if (o.state === 'hover') this.wisps(o, dt, 1);
-      if (o.state === 'held') this.wisps(o, dt, 2);
+      // Elemental effects: stronger while held, adornments only while flying or fading
+      const rate = o.state === 'hover' ? 1 : o.state === 'held' ? 1.6 : 0;
+      o.element.update(dt, rate);
       if (o.state === 'fading') {
         o.fade -= dt * 3;
         o.object.scale.setScalar(Math.max(0.001, o.fade));
@@ -244,36 +248,15 @@ export class Spellbook {
     }
 
     if (this.onMove?.(o, prev, p)) return; // a collision consumed the orb
-    this.trail(o, prev);
+    o.element.trail(dt, prev, p);
 
     o.age += dt;
     if (o.age > ORB.lifetime) o.state = 'fading';
   }
 
-  // Comet trail: a few particles spread along the segment travelled this frame.
-  trail(o, from) {
-    const jitter = new THREE.Vector3();
-    const at = new THREE.Vector3();
-    for (let i = 0; i < 6; i++) {
-      at.lerpVectors(from, o.position, Math.random());
-      jitter.randomDirection().multiplyScalar(0.05 + Math.random() * 0.12);
-      const hex = Math.random() < 0.25 ? 0xffffff : o.hex;
-      this.particles.emit(at, jitter, hex, 0.35 + Math.random() * 0.4, 0.012 + Math.random() * 0.016);
-    }
-  }
-
-  // Embers that drift up off a hovering or held orb.
-  wisps(o, dt, rate) {
-    const chance = dt * 14 * rate;
-    if (Math.random() > chance) return;
-    const at = _v.randomDirection().multiplyScalar(ORB.radius * 0.9).add(o.position);
-    const vel = _w.randomDirection().multiplyScalar(0.03).addScaledVector(UP, 0.08);
-    this.particles.emit(at, vel, o.hex, 0.5 + Math.random() * 0.4, 0.008 + Math.random() * 0.008);
-  }
-
-  // Remove an orb with a burst of particles in its colour.
+  // Remove an orb with its element's impact effect.
   explode(o) {
-    this.particles.burst(o.position, o.hex);
+    o.element.burst(o.position.clone());
     o.state = 'dead';
   }
 
@@ -283,6 +266,7 @@ export class Spellbook {
       if (o.state === 'dead') {
         if (o === this.held) this.held = null;
         o.visual.dispose();
+        o.element.dispose();
       } else {
         alive.push(o);
       }

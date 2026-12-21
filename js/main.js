@@ -3,6 +3,7 @@ import { setupXR } from './xr.js';
 import { Hands } from './hands.js';
 import { Spellbook } from './orbs.js';
 import { Particles } from './particles.js';
+import { FX } from './fx.js';
 import { XRInput, followPose } from './xr-input.js';
 import { Anchors } from './anchors.js';
 import { AimArc } from './aim-arc.js';
@@ -94,7 +95,8 @@ window.addEventListener('resize', () => {
 const hands = new Hands(renderer, scene);
 const particles = new Particles(scene);
 setDesktopPointScale();
-const book = new Spellbook(scene, particles);
+const fx = new FX(scene);
+const book = new Spellbook(scene, particles, fx);
 const targets = new Targets(scene, particles);
 book.viewer = camera;
 book.targets = targets;
@@ -118,7 +120,7 @@ book.onMove = (orb, from, to) => {
 };
 
 // Handy in the browser console for debugging.
-window.questSpells = { THREE, scene, camera, book, targets, particles, hands };
+window.questSpells = { THREE, scene, camera, book, targets, particles, hands, fx };
 
 // A homing orb locks its target; otherwise light up the one the held orb is aimed at.
 function updateTargetHighlight() {
@@ -145,5 +147,6 @@ renderer.setAnimationLoop(() => {
   aimArc.update(dt, book.selected && book.held?.position, book.selected?.object.position, book.held?.hex);
   targets.update(dt);
   particles.update(dt);
+  fx.update(dt);
   renderer.render(scene, camera);
 });

@@ -22,6 +22,19 @@ Plain HTML and JavaScript, with three.js r170 from jsDelivr. There is no build s
 | Orb hits a target | Burst in the orb's colour, and `onSpellHit(targetId, colour)` fires |
 | Orb hits a device | Shockwave rings and a sparkle column. The Echo speaks a spell line, or the light changes colour (see below) |
 
+## The five spells
+
+| Orb | Element | Around the orb | Thrown | Impact | Echo sound |
+|---|---|---|---|---|---|
+| Red | Fire | Flames and embers | Fire streak | Rising fireball | Whoosh |
+| Blue | Frost | Orbiting ice crystals, sinking mist | Snow and ice shards | Shattering shards | Glass crack |
+| Green | Nature | Fluttering leaves, pollen | Trail of leaves | Leaves scatter and drift down | Birdsong |
+| Purple | Arcane | Spinning rune rings, twinkling stars | Lingering starlight | Expanding rune ring | Magical shimmer |
+| Gold | Lightning | Crackling electric arcs, sparks | Bolts and sparks | Forking lightning strike | Thunder |
+
+On an Alexa speaker, the sound plays first, then the spell line. Change the sounds under
+**Smart home → Spell sounds** (any Alexa sound library ID, or `none`).
+
 ## Desktop testing
 
 Open the same URL in any browser.
@@ -76,6 +89,8 @@ how a Sky box could be wired in later (through a local bridge). Don't commit API
 | `js/xr-input.js` | Gestures → spell actions |
 | `js/desktop.js` | Mouse and keyboard → the same spell actions |
 | `js/orbs.js` | Spellbook: conjure, grab, throw, aim assist, physics |
+| `js/elements.js` | Per-colour elemental effects: fire, frost, nature, arcane, lightning |
+| `js/fx.js` | Tumbling shards, falling leaves and short-lived effect objects |
 | `js/orb-visual.js` | Spell-orb look: energy shell shader, core and halos |
 | `js/particles.js` | Pooled particles for trails and bursts |
 | `js/anchors.js` | Persistent spatial anchors, so tagged devices are remembered between sessions |

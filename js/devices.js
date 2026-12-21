@@ -12,6 +12,16 @@ const STORE = 'questSpells.voiceMonkey';
 const COOLDOWN_MS = 3000;
 const KINDS = { speaker: 'Alexa speaker', light: 'Light' };
 
+// Sound played on the Echo when a spell lands, before the spoken line.
+// Alexa sound library IDs; each can be changed in the panel ("none" = silent).
+export const DEFAULT_SOUNDS = {
+  red: 'soundbank://soundlibrary/transportation/amzn_sfx_airplane_takeoff_whoosh_01', // fireball whoosh
+  blue: 'soundbank://soundlibrary/doors/doors_glass/glass_02', // ice crack
+  green: 'soundbank://soundlibrary/animals/amzn_sfx_bird_forest_short_01', // forest birdsong
+  purple: 'soundbank://soundlibrary/scifi/amzn_sfx_scifi_shields_up_01', // magical shimmer
+  gold: 'soundbank://soundlibrary/nature/amzn_sfx_thunder_rumble_02', // thunder
+};
+
 const SPEECH = {
   red: 'Fire spell! Ouch, that is hot.',
   blue: 'Frost spell! Brr. I am frozen solid.',
@@ -30,7 +40,7 @@ function load() {
       speaker: s.speaker || '', chime: s.chime || '', triggers: s.triggers || {},
     }];
   }
-  return { token: s.token || '', devices: s.devices };
+  return { token: s.token || '', devices: s.devices, sounds: s.sounds || {} };
 }
 
 let settings = load();
@@ -69,7 +79,7 @@ export function deviceSpell(id, colour) {
 
   let sent = false;
   if (d.kind === 'speaker' && d.speaker) {
-    announce(settings.token, d.speaker, SPEECH[colour] || `${colour} spell!`, d.chime);
+    announce(settings.token, d.speaker, SPEECH[colour] || `${colour} spell!`, spellSound(colour));
     sent = true;
   }
   const t = d.triggers?.[colour];
@@ -78,6 +88,12 @@ export function deviceSpell(id, colour) {
     sent = true;
   }
   return sent;
+}
+
+function spellSound(colour) {
+  const custom = (settings.sounds?.[colour] || '').trim();
+  if (custom.toLowerCase() === 'none') return '';
+  return custom || DEFAULT_SOUNDS[colour] || '';
 }
 
 // ── Settings panel ──────────────────────────────────────────────────────────
@@ -93,8 +109,7 @@ function slug(name, taken) {
 function cardHTML(d, i) {
   const triggers = SPELL_COLOURS.map((c) => `<label>${c} <input data-t="${c}" autocomplete="off" placeholder="routine trigger device ID"></label>`).join('');
   const speakerFields = d.kind === 'speaker'
-    ? `<label>Speaker device ID <input data-f="speaker" autocomplete="off"></label>
-       <label>Chime (optional) <input data-f="chime" autocomplete="off" placeholder="soundbank://…"></label>`
+    ? '<label>Speaker device ID <input data-f="speaker" autocomplete="off"></label>'
     : '';
   return `
     <fieldset class="device" data-i="${i}">
@@ -120,6 +135,12 @@ export function setupDevicePanel() {
     root.innerHTML = `
       <label>Voice Monkey API token <input id="vm-token" type="password" autocomplete="off"></label>
       ${settings.devices.map(cardHTML).join('')}
+      <details>
+        <summary>Spell sounds (played on your Echo before the words)</summary>
+        <p class="hint">Leave blank for the default, paste another Alexa sound ID (see the Voice Monkey playground), or type <b>none</b>.</p>
+        ${SPELL_COLOURS.map((c) => `<label>${c} <input data-s="${c}" autocomplete="off"></label>`).join('')}
+        <div class="row"><button type="button" data-act="test-sound">Test sounds on the first Alexa</button></div>
+      </details>
       <div class="row">
         <button type="button" data-act="add-speaker">+ Alexa speaker</button>
         <button type="button" data-act="add-light">+ Light</button>
@@ -128,6 +149,10 @@ export function setupDevicePanel() {
       <p id="vm-status" class="hint"></p>`;
     // Fill values via .value, so nothing typed is ever parsed as HTML
     root.querySelector('#vm-token').value = settings.token;
+    root.querySelectorAll('[data-s]').forEach((el) => {
+      el.value = settings.sounds[el.dataset.s] || '';
+      el.placeholder = DEFAULT_SOUNDS[el.dataset.s].split('/').pop();
+    });
     root.querySelectorAll('fieldset.device').forEach((fs) => {
       const d = settings.devices[fs.dataset.i];
       fs.querySelectorAll('[data-f]').forEach((el) => { el.value = d[el.dataset.f] || ''; });
@@ -140,6 +165,7 @@ export function setupDevicePanel() {
   function collect() {
     const taken = new Set();
     settings.token = root.querySelector('#vm-token').value.trim();
+    settings.sounds = Object.fromEntries([...root.querySelectorAll('[data-s]')].map((el) => [el.dataset.s, el.value.trim()]));
     settings.devices = [...root.querySelectorAll('fieldset.device')].map((fs) => {
       const old = settings.devices[fs.dataset.i];
       const d = { kind: old.kind, triggers: {} };
@@ -174,12 +200,23 @@ export function setupDevicePanel() {
       return;
     }
     if (act === 'test') testDevice(settings.devices[i]);
+    if (act === 'test-sound') testSounds();
   });
+
+  // Plays each spell's sound and line on the first speaker, a few seconds apart.
+  function testSounds() {
+    const speaker = settings.devices.find((d) => d.kind === 'speaker' && d.speaker);
+    if (!settings.token || !speaker) { status().textContent = 'Enter your token and a speaker device ID first.'; return; }
+    SPELL_COLOURS.forEach((c, k) => setTimeout(() => {
+      announce(settings.token, speaker.speaker, SPEECH[c], spellSound(c));
+    }, k * 7000));
+    status().textContent = `Playing all five spells on ${speaker.name}, about 7 seconds apart.`;
+  }
 
   function testDevice(d) {
     if (!settings.token) { status().textContent = 'Enter your Voice Monkey token first.'; return; }
     if (d.kind === 'speaker' && d.speaker) {
-      announce(settings.token, d.speaker, `${d.name} is connected to Quest Spells.`, d.chime);
+      announce(settings.token, d.speaker, `${d.name} is connected to Quest Spells.`);
       status().textContent = `Test sent. ${d.name} should speak in a moment.`;
     } else {
       const [colour, id] = Object.entries(d.triggers || {}).find(([, v]) => v) || [];

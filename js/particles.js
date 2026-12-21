@@ -30,7 +30,7 @@ const fragmentShader = /* glsl */ `
 const _c = new THREE.Color();
 
 export class Particles {
-  constructor(scene, max = 3000) {
+  constructor(scene, max = 5000) {
     this.max = max;
     this.next = 0;
     this.pos = new Float32Array(max * 3);
@@ -42,6 +42,9 @@ export class Particles {
     this.maxLife = new Float32Array(max);
     this.baseSize = new Float32Array(max);
     this.gravity = new Float32Array(max);
+    this.startCol = new Float32Array(max * 3);
+    this.endCol = new Float32Array(max * 3);
+    this.fades = new Uint8Array(max); // 1 if the colour changes over the particle's life
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
@@ -68,13 +71,21 @@ export class Particles {
   // Pixel scale for point sizes: about half the render target height.
   setViewportHalfHeight(px) { this.material.uniforms.uScale.value = px; }
 
-  emit(p, v, hex, life = 0.6, size = 0.02, gravity = 0) {
+  // gravity: vertical acceleration (negative falls, positive rises like flame).
+  // endHex: optional colour the particle shifts to by the end of its life.
+  emit(p, v, hex, life = 0.6, size = 0.02, gravity = 0, endHex = -1) {
     const i = this.next;
     this.next = (this.next + 1) % this.max;
     this.pos.set([p.x, p.y, p.z], i * 3);
     this.vel.set([v.x, v.y, v.z], i * 3);
     _c.setHex(hex);
     this.col.set([_c.r, _c.g, _c.b], i * 3);
+    this.startCol.set([_c.r, _c.g, _c.b], i * 3);
+    this.fades[i] = endHex >= 0 ? 1 : 0;
+    if (endHex >= 0) {
+      _c.setHex(endHex);
+      this.endCol.set([_c.r, _c.g, _c.b], i * 3);
+    }
     this.life[i] = this.maxLife[i] = life;
     this.baseSize[i] = size;
     this.gravity[i] = gravity;
@@ -102,6 +113,13 @@ export class Particles {
       this.pos[k + 2] += this.vel[k + 2] * dt;
       const t = Math.max(0, this.life[i] / this.maxLife[i]);
       this.alpha[i] = t;
+      if (this.fades[i]) {
+        const s = this.startCol;
+        const e = this.endCol;
+        this.col[k] = e[k] + (s[k] - e[k]) * t;
+        this.col[k + 1] = e[k + 1] + (s[k + 1] - e[k + 1]) * t;
+        this.col[k + 2] = e[k + 2] + (s[k + 2] - e[k + 2]) * t;
+      }
       this.size[i] = this.baseSize[i] * (0.4 + 0.6 * t);
     }
     const a = this.geometry.attributes;
